@@ -1043,64 +1043,177 @@ button, a, .boton, [role="button"], [role="tab"] { -webkit-tap-highlight-color: 
 }
 
 /* ============================================================
-   v6 · Pasaporte de Anteo (diseño PROVISIONAL)
+   v6 · Pasaporte de Anteo: dos diseños en prueba
+   P02 "Los bolsillos de Anteo" y P03 "Correo de montaña".
+   Las piezas (multimedia/pasaporte/) se colocan en % sobre lienzos de
+   1080 px de ancho, con las medidas de las fichas técnicas; las letras
+   crecen con el ancho de su caja (unidades cqw).
    ============================================================ */
-.pasaporte-libro {
-  max-width: 760px; margin: 0 auto; background: var(--blanco); border-radius: 28px; box-shadow: var(--sombra);
-  padding: 1.6rem; border: 2px solid var(--arena);
+.pasaporte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 3rem; align-items: center; }
+.pasaporte-intro .seccion__titulo { text-align: left; margin: 0 0 1.4rem; max-width: 560px; }
+.pasaporte-portada { width: 100%; max-width: 400px; justify-self: center; }
+@media (max-width: 860px) {
+  /* En el celular: título, botones de diseño, tarjeta y al final "¿Perdiste tus sellos?" */
+  .pasaporte { display: flex; flex-direction: column; gap: 0; }
+  .js .pasaporte-intro.revelar, .pasaporte-intro { display: contents; }
+  .pasaporte-intro .seccion__titulo { order: 1; text-align: center; margin: 0 auto 1.2rem; }
+  #pasaporte-diseno { order: 2; }
+  .pasaporte-portada { order: 3; }
+  .pasaporte-recuperar { order: 4; width: 100%; max-width: 400px; margin: 1.6rem auto 0; }
 }
-.pasaporte-progreso { display: flex; align-items: center; gap: .6rem; font: 800 1.05rem var(--titulos); color: var(--verde-oscuro); margin-bottom: 1.1rem; }
-.pasaporte-progreso b { font-size: 1.6rem; }
-.pasaporte-progreso .barra { flex: 1; height: 10px; border-radius: 999px; background: var(--arena); overflow: hidden; }
-.pasaporte-progreso .barra span { display: block; height: 100%; background: linear-gradient(90deg, var(--amarillo), #e8892b); border-radius: inherit; transition: width .6s ease; }
-.pasaporte-sellos { list-style: none; padding: 0; margin: 0 0 1.3rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem .8rem; }
-.pasaporte-sellos li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .15rem; }
-.pasaporte-sellos li b { font: 800 .95rem/1.15 var(--titulos); color: var(--verde-oscuro); margin-top: .35rem; }
-.pasaporte-sellos li small { font-size: .74rem; color: var(--gris); font-weight: 700; }
-.sello {
-  --tam: 92px; width: var(--tam); height: var(--tam); border-radius: 50%; display: grid; place-items: center; position: relative; flex: none;
+
+/* Botones para comparar los dos diseños (prueba) */
+.pas-diseno { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 0 0 1.2rem; }
+.pas-diseno span { width: 100%; font: 800 .74rem var(--cuerpo); text-transform: uppercase; letter-spacing: .08em; color: var(--gris); }
+.pas-diseno button { font: 700 .95rem var(--cuerpo); border: 2px solid var(--verde); background: transparent; color: var(--verde); padding: .45em 1em; border-radius: 999px; cursor: pointer; }
+.pas-diseno button[aria-pressed="true"] { background: var(--verde); color: #fff; }
+@media (max-width: 860px) { .pas-diseno { justify-content: center; } .pas-diseno span { text-align: center; } }
+
+/* ---------- Portada (tarjeta) ---------- */
+.pas-portada { position: relative; width: 100%; container-type: inline-size; overflow: hidden; border-radius: 22px; box-shadow: 0 18px 40px rgba(8, 61, 36, .28); }
+.pas-portada > * { position: absolute; margin: 0; }
+.pas-portada .pp-titulo, .pas-portada .pp-bolsillo { height: auto; pointer-events: none; }
+.pas-portada .pp-anteo { height: auto; pointer-events: none; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .25)); }
+.pp-progreso { left: 0; width: 100%; transform: translateY(-50%); text-align: center; font: 800 calc(100cqw * 44 / 1080) var(--cuerpo); color: #083d24; }
+.pp-boton {
+  left: 14.815%; width: 70.37%; transform: translateY(-50%); padding: 3.4cqw 0; cursor: pointer; border: 0;
+  font: 800 calc(100cqw * 52 / 1080) var(--cuerpo); transition: translate .15s;
 }
-.sello.ganado { background: var(--color); box-shadow: inset 0 0 0 5px var(--color), inset 0 0 0 8px rgba(255, 255, 255, .8), 0 8px 18px rgba(8, 61, 36, .22); rotate: -8deg; }
-.sello.ganado img { width: 54%; aspect-ratio: 1; border-radius: 50%; background: #fff; object-fit: cover; margin-top: -14%; }
-.sello.ganado small { position: absolute; bottom: 15%; left: 0; right: 0; font: 800 .56rem var(--cuerpo); color: #fff; text-transform: uppercase; letter-spacing: .04em; }
-.sello.vacio { border: 3px dashed #d8ccab; color: #cfc4a6; font: 800 2.2rem var(--titulos); background: var(--crema); }
-.sello--grande { --tam: 150px; margin: 0 auto .6rem; animation: sello-cae .7s cubic-bezier(.2, 1.5, .4, 1); }
-.sello--grande small { font-size: .75rem !important; }
-@keyframes sello-cae { from { scale: 2.2; opacity: 0; rotate: -30deg; } 60% { scale: .92; opacity: 1; } }
+.pp-boton:hover { translate: 0 -2px; }
+/* P02: lona verde, paisaje bordado, Anteo asomado desde el bolsillo mostaza */
+.pas-portada--p02 { aspect-ratio: 1080 / 1920; background: #0b4932 url("multimedia/pasaporte/p02_portada_paisaje.webp") center 48% / cover no-repeat; }
+.pas-portada--p02 .pp-titulo { left: 3.704%; width: 92.593%; top: -5.781%; }
+.pas-portada--p02 .pp-anteo { left: 22.222%; width: 55.556%; top: 35.938%; }
+.pas-portada--p02 .pp-bolsillo { left: 3.704%; width: 92.593%; top: 57.031%; }
+.pas-portada--p02 .pp-progreso { top: 75.5%; }
+.pas-portada--p02 .pp-boton { top: 85.6%; background: #0e5c36; color: #fff; border-radius: 3.4cqw; box-shadow: 0 1.1cqw 0 #083d24; }
+.pas-portada--p02 .pp-boton::before { content: ""; position: absolute; inset: 1.3cqw; border: .45cqw dashed #fff5d7; border-radius: 2.4cqw; pointer-events: none; }
+/* P03: sobre de correo aéreo */
+.pas-portada--p03 { aspect-ratio: 1080 / 2300; background: #f8f1dc url("multimedia/pasaporte/p03_portada_fondo.webp") center bottom / 100% auto no-repeat; }
+.pas-portada--p03 .pp-titulo { left: 3.704%; width: 92.593%; top: -4.609%; }
+.pas-portada--p03 .pp-anteo { left: 25.926%; width: 48.148%; top: 30%; }
+.pas-portada--p03 .pp-progreso { top: 62.6%; }
+.pas-portada--p03 .pp-boton {
+  top: 67.83%; color: #083d24; font-family: Fraunces, Georgia, serif; font-weight: 700; border: 1.4cqw solid transparent; border-radius: 1cqw;
+  background: linear-gradient(#fbf7ec, #fbf7ec) padding-box, repeating-linear-gradient(-45deg, #ad3929 0 2.2cqw, #fbf7ec 2.2cqw 3.3cqw, #083d24 3.3cqw 5.5cqw, #fbf7ec 5.5cqw 6.6cqw) border-box;
+  box-shadow: 0 1cqw 0 rgba(8, 61, 36, .25);
+}
+
+/* ---------- Colección (fondo + piezas colocadas encima) ---------- */
+.pas-coleccion { position: relative; container-type: inline-size; }
+.pas-coleccion .pc-fondo { display: block; width: 100%; height: auto; }
+.pas-coleccion > *:not(.pc-fondo), .pas-sellar > * { position: absolute; }
+.pt { transform: translateY(-50%); text-align: center; line-height: 1.04; font-family: var(--cuerpo); }
+.pt.izq { text-align: left; }
+.pc-sello { height: auto; }
+.pc-etiqueta img, .pc-matasellos img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; }
+.et-fecha { position: absolute; z-index: 2; left: 13.9%; width: 72.3%; top: 50%; transform: translateY(-50%); text-align: center; font-family: var(--cuerpo); font-weight: 700; color: #1e2b24; white-space: nowrap; }
+.pc-matasellos::before { content: ""; position: absolute; left: 2%; top: 15%; width: 70%; height: 70%; border-radius: 50%; background: rgba(251, 247, 236, .93); }
+.ms-sede, .ms-fecha { position: absolute; z-index: 2; transform: translateY(-50%); text-align: center; color: #283d40; line-height: 1.05; white-space: nowrap; }
+.ms-sede { left: 13.77%; width: 46.68%; top: 39.94%; font-family: Fraunces, Georgia, serif; font-weight: 700; }
+.ms-fecha { left: 12.7%; width: 48.83%; top: 56.25%; font-family: var(--cuerpo); font-weight: 700; }
+.pas-coleccion--p02 .pc-titulo { font-family: var(--titulos); font-weight: 700; color: #fff; }
+.pas-coleccion--p02 .pc-contador { font-weight: 800; color: #f4c21b; }
+.pas-coleccion--p02 .pc-sub { font-weight: 600; color: #1e2b24; }
+.pas-coleccion--p02 .pc-sede { font-weight: 800; color: #0e5c36; white-space: nowrap; }
+.pas-coleccion--p02 .pc-pendiente { font-weight: 600; color: #574931; }
+.pas-coleccion--p03 .pc-titulo { font-family: Fraunces, Georgia, serif; font-weight: 700; color: #083d24; }
+.pas-coleccion--p03 .pc-contador { font-weight: 800; color: #ad3929; }
+.pas-coleccion--p03 .pc-sub { font-weight: 600; color: #1e2b24; }
+.pas-coleccion--p03 .pc-sede { font-family: Fraunces, Georgia, serif; font-weight: 700; color: #0e5c36; white-space: nowrap; }
+.pas-coleccion--p03 .pc-fecha { font-weight: 700; color: #0e5c36; }
+.pas-coleccion--p03 .pc-pendiente { font-weight: 600; color: #614d33; }
+.pc-accion { background: transparent; border: 0; border-radius: 3cqw; cursor: pointer; font-family: var(--cuerpo); font-weight: 800; }
+.pas-coleccion--p02 .pc-accion { color: #fff; }
+.pas-coleccion--p03 .pc-accion { color: #083d24; }
+.pc-accion:disabled { opacity: .45; cursor: not-allowed; }
+.pc-accion.trabajando, .boton.trabajando { opacity: .6; cursor: progress; }
+.pc-accion:focus-visible, .pp-boton:focus-visible { outline: 3px solid var(--amarillo); outline-offset: 3px; }
+
+/* ---------- Libro: ventana con la colección ---------- */
+.pas-libro {
+  border: 0; padding: 0; width: min(480px, 100%); max-width: 100vw; max-height: 100dvh; margin: auto; border-radius: 20px;
+  overflow: auto; overscroll-behavior: contain; box-shadow: 0 30px 70px rgba(8, 61, 36, .4);
+}
+.pas-libro--p02 { background: #0b4932; }
+.pas-libro--p03 { background: #f3ebd3; }
+.pas-libro::backdrop { background: rgba(8, 61, 36, .55); backdrop-filter: blur(2px); }
+.pas-libro__barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: .5rem .6rem .5rem 1.1rem; background: var(--verde-oscuro); color: #fff; font-family: var(--titulos); font-size: 1.05rem; }
+.pas-libro__barra .cerrar { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .14); color: #fff; font: 800 1.4rem/1 var(--cuerpo); cursor: pointer; }
+.pas-libro__pie { padding: 1rem 1.2rem 1.6rem; text-align: center; }
+.pas-libro__pie p { font-size: .82rem; margin: .8rem 0 0; }
+.pas-libro--p02 .pas-libro__pie p { color: #e9e3cf; }
+.pas-libro--p03 .pas-libro__pie p { color: var(--gris); }
+.pas-libro .boton:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+@media (max-width: 560px) { .pas-libro { width: 100%; height: 100dvh; border-radius: 0; } }
+
+/* Premio (6 de 6) */
+.pas-premio { padding: 1.3rem 1.2rem .3rem; text-align: center; }
+.pas-premio h3 { font-size: 1.45rem; margin: 0 0 .2rem; color: var(--verde); }
+.pas-premio__sub { font-weight: 800; font-size: .9rem; margin: 0 0 .6rem; }
+.pas-premio__img { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; }
+.pas-premio__oso { display: flex; align-items: center; gap: .8rem; text-align: left; border-radius: 16px; padding: .7rem; margin-top: .6rem; background: var(--crema); }
+.pas-premio__oso img { width: 92px; height: 92px; flex: none; }
+.pas-premio__oso p { margin: 0; font-size: .86rem; }
+.pas-premio__oso b { display: block; }
+.pas-libro--p02 .pas-premio { color: #fbf7ec; }
+.pas-libro--p02 .pas-premio h3 { color: var(--amarillo); }
+.pas-libro--p02 .pas-premio__oso { background: rgba(255, 255, 255, .1); }
+.pas-libro--p03 .pas-premio h3 { font-family: Fraunces, Georgia, serif; color: #083d24; }
+
+/* ---------- Ventana del sello nuevo: escena animada (tiempos de las fichas) ---------- */
+.pas-sellar { position: relative; width: min(100%, 290px); margin: -.3rem auto .2rem; container-type: inline-size; }
+.ps-parche img, .ps-costura { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* P02: llega el parche (0–260 ms), se cose (260–960 ms) y sube la etiqueta con la fecha (960–1120 ms) */
+.ps-parche { animation: ps-llega .26s cubic-bezier(.2, .9, .3, 1.1) both; }
+.ps-costura polygon { fill: none; stroke-width: 26; stroke-linejoin: round; stroke-dasharray: 1 1; animation: ps-costura .7s linear .26s forwards; }
+.ps-etiqueta { animation: ps-sube .16s ease-out .96s both; }
+/* P03: se pega la estampilla (0–300 ms) y cae el matasellos (300–900 ms) */
+.ps-estampilla { transform-origin: 25% 100%; animation: ps-pega .3s cubic-bezier(.2, .8, .3, 1) both; }
+.ps-matasellos { animation: ps-cae .6s linear .3s both; }
+.ps-titulo { display: flex; align-items: center; justify-content: center; gap: .3rem; }
+.ps-titulo h2 { margin: 0 !important; }
+.ps-anteo { width: 64px; height: 64px; object-fit: contain; flex: none; animation: ps-salta .4s cubic-bezier(.2, 1.5, .4, 1) .9s both; }
+@keyframes ps-llega { from { translate: -32% -37%; scale: .91; rotate: -12deg; opacity: 0; } 35% { opacity: 1; } }
+@keyframes ps-costura { to { stroke-dashoffset: 1; } }
+@keyframes ps-sube { from { translate: 0 12px; opacity: 0; } }
+@keyframes ps-pega { from { translate: -12% -22%; rotate: -7deg; opacity: 0; } 40% { opacity: 1; } }
+@keyframes ps-cae {
+  0% { translate: 0 -61%; scale: 1.28; rotate: 9deg; opacity: .35; animation-timing-function: cubic-bezier(.55, 0, .9, .6); }
+  40% { translate: 0 0; scale: 1; rotate: -5deg; opacity: 1; }
+  50% { scale: .96; rotate: -5deg; }
+  70%, 100% { scale: 1; rotate: 0deg; opacity: 1; }
+}
+@keyframes ps-salta { from { scale: .4; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pas-sellar *, .ps-anteo { animation: none !important; }
+  .ps-costura { display: none; }
+}
 .pasaporte-acciones { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
-.pasaporte-acciones .boton:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-.pasaporte-acciones .boton.hecho { background: #dcf3e4; box-shadow: 0 6px 0 #a9d9b9; color: var(--verde-oscuro); }
+.pasaporte-acciones .boton.hecho, .enlace-boton.hecho { background: #dcf3e4; box-shadow: 0 6px 0 #a9d9b9; color: var(--verde-oscuro); }
 .pasaporte-recuperar { margin-top: 1.2rem; border-top: 1px dashed var(--arena); padding-top: 1rem; }
 .pasaporte-recuperar summary { cursor: pointer; font: 800 .95rem var(--cuerpo); color: var(--verde); }
 .pasaporte-recuperar p { font-size: .88rem; color: var(--gris); }
 .pasaporte-pegar { display: flex; gap: .5rem; margin-top: .7rem; }
 .pasaporte-pegar input { flex: 1; min-width: 0; border: 2px solid var(--arena); border-radius: 999px; padding: .55rem .9rem; font: 600 .9rem var(--cuerpo); }
 .pasaporte-pegar .boton { font-size: .88rem; padding: .5em 1.1em; }
-/* Ventana del sello */
+/* Ventana del sello / importación */
 .dialogo-pasaporte {
-  border: 0; border-radius: 26px; padding: 1.8rem 1.5rem 1.4rem; width: min(420px, calc(100% - 2rem)); text-align: center;
+  border: 0; border-radius: 26px; padding: 1.8rem 1.5rem 1.4rem; width: min(420px, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; text-align: center;
   box-shadow: 0 30px 70px rgba(8, 61, 36, .35); background: var(--blanco); color: var(--texto);
 }
 .dialogo-pasaporte::backdrop { background: rgba(8, 61, 36, .45); backdrop-filter: blur(2px); }
-.dialogo-pasaporte .cerrar { position: absolute; top: .8rem; right: .8rem; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--crema); font: 800 1.3rem/1 var(--cuerpo); color: var(--verde-oscuro); cursor: pointer; }
+.dialogo-pasaporte .cerrar { position: absolute; top: .8rem; right: .8rem; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--crema); font: 800 1.3rem/1 var(--cuerpo); color: var(--verde-oscuro); cursor: pointer; }
 .dialogo-pasaporte h2 { color: var(--verde); font-size: 1.7rem; margin: .2rem 0 .3rem; }
+.dialogo-pasaporte--p03 h2 { font-family: Fraunces, Georgia, serif; }
 .dialogo-pasaporte p { margin: .3rem 0; }
-.pasaporte-progreso-txt, .dialogo-pasaporte .pasaporte-progreso { display: block; font: 700 .92rem var(--cuerpo); color: var(--gris); margin: .5rem 0 1rem; }
+.dialogo-pasaporte .pasaporte-progreso { display: block; font: 700 .92rem var(--cuerpo); color: var(--gris); margin: .5rem 0 1rem; }
 .dialogo-pasaporte .pasaporte-nota { font-size: .76rem; color: var(--gris); margin-top: .9rem; }
-.dialogo-pasaporte .enlace-boton { display: inline-block; margin-top: .6rem; }
+.dialogo-pasaporte .enlace-boton { display: inline-block; margin-top: .8rem; background: none; border: 0; padding: .3rem .6rem; border-radius: 999px; color: var(--verde); font: 800 .92rem var(--cuerpo); text-decoration: underline; cursor: pointer; }
 .dialogo-pasaporte .pasaporte-anteo { width: 120px; height: 120px; object-fit: contain; margin: 0 auto .4rem; display: block; }
 @media (max-width: 640px) {
-  .pasaporte-libro { padding: 1.1rem; border-radius: 22px; }
-  .sello { --tam: 76px; }
-  .sello--grande { --tam: 136px; }
-  .pasaporte-sellos { gap: .9rem .4rem; }
-  .pasaporte-sellos li b { font-size: .84rem; }
   .pasaporte-acciones .boton { flex: 1 1 100%; }
 }
-
-/* En la cuadrícula la fecha va debajo del sello (no cabe dentro) */
-.pasaporte-sellos .sello small { display: none; }
-.pasaporte-sellos .sello.ganado img { margin-top: 0; width: 60%; }
 @media (max-width: 640px) {
   .boton-volver { max-width: calc(100% - 2.2rem); font-size: .86rem; text-align: left; line-height: 1.2; }
 }

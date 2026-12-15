@@ -162,21 +162,17 @@
     </div>
   </section>
 
-  <!-- v6: Pasaporte de Anteo (diseño provisional) -->
+  <!-- v6: Pasaporte de Anteo. Dos diseños en prueba (P02 "Los bolsillos de Anteo" y P03 "Correo de montaña"):
+       pasaporte.js pinta la tarjeta (portada), los botones para cambiar de diseño y la ventana con la colección -->
   <section class="seccion" id="pasaporte">
     <div class="contenedor pasaporte">
-      <div class="seccion__titulo revelar">
-        <span class="etiqueta">Pasaporte de Anteo</span>
-        <h2>Colecciona los 6 sellos</h2>
-        <p>Cada vez que escaneas el código de Anteo en una sede, ganas el sello de esa subregión. Tus sellos se guardan en este celular.</p>
-      </div>
-      <div class="pasaporte-libro revelar">
-        <div class="pasaporte-progreso" id="pasaporte-progreso"></div>
-        <ul class="pasaporte-sellos" id="pasaporte-sellos"></ul>
-        <div class="pasaporte-acciones">
-          <button type="button" class="boton" data-a="imagen" data-pasaporte-necesita>Descargar mi pasaporte</button>
-          <button type="button" class="boton boton--claro" data-a="enlace" data-pasaporte-necesita>Guardar enlace de respaldo</button>
+      <div class="pasaporte-intro revelar">
+        <div class="seccion__titulo">
+          <span class="etiqueta">Pasaporte de Anteo</span>
+          <h2>Colecciona los 6 sellos</h2>
+          <p>Cada vez que escaneas el código de Anteo en una sede, ganas el sello de esa subregión. Tus sellos se guardan en este celular.</p>
         </div>
+        <div id="pasaporte-diseno"></div>
         <details class="pasaporte-recuperar">
           <summary>¿Perdiste tus sellos? Recupéralos</summary>
           <p>Sube la imagen de tu pasaporte o pega el enlace de respaldo. Solo funciona en el mismo celular con el que ganaste los sellos.</p>
@@ -188,6 +184,7 @@
           </form>
         </details>
       </div>
+      <div class="pasaporte-portada revelar" id="pasaporte-portada"></div>
     </div>
   </section>
 
