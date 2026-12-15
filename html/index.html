@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es" class="js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Idioma (español / inglés): va primero para que la traducción no se note -->
+  <script src="idioma.js"></script>
+  <title>Norte de Santander · Turismo por subregiones</title>
+  <meta name="description" content="Mapa interactivo de las 6 subregiones turísticas de Norte de Santander.">
+  <link rel="icon" type="image/webp" href="../multimedia/anteo_cara.webp">
+  <!-- Vista previa al compartir el enlace (WhatsApp, Facebook, X…). Si la página cambia de dirección, cambiar aquí la dirección completa -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Norte de Santander · Turismo por subregiones">
+  <meta property="og:title" content="Descubre Norte de Santander, subregión por subregión">
+  <meta property="og:description" content="Mapa turístico con Anteo: dónde dormir, dónde comer, qué tienes cerca y cómo llegar en los 40 municipios.">
+  <meta property="og:url" content="https://westtapestry.github.io/turismo-norte-de-santander/html/index.html">
+  <meta property="og:image" content="https://westtapestry.github.io/turismo-norte-de-santander/multimedia/tarjeta-compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anteo, el oso de anteojos, saluda junto a Los Estoraques: Descubre Norte de Santander, subregión por subregión">
+  <meta property="og:locale" content="es_CO">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0e5c36">
+  <link rel="stylesheet" href="../fuentes/fuentes.css">
+  <!-- Mapa real del municipio: MapLibre 5.24.1 (código abierto, copia local en lib/) + calles de OpenStreetMap (copia local en mapa-base/) -->
+  <link rel="stylesheet" href="lib/maplibre-gl.css">
+  <link rel="stylesheet" href="../estilos.css">
+</head>
+<body>
+
+  <!-- MODO QR: solo se ve cuando la persona llega escaneando el código de una sede -->
+  <div class="banner-qr">
+    <div class="contenedor">
+      <span id="banner-qr-texto">Estás explorando una subregión</span>
+      <a href="index.html">Ver todo Norte de Santander</a>
+    </div>
+  </div>
+
+  <!-- HUB: Encabezado del sitio (Hub → Encabezado personalizado) -->
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html">
+        <img src="../multimedia/anteo_cara.webp" alt="Anteo">
+        <div><strong>Norte de Santander</strong><span>Turismo por subregiones</span></div>
+      </a>
+      <nav class="menu">
+        <a href="#mapa">Mapa</a>
+        <a href="#subregiones">Subregiones</a>
+        <a href="#anteo">Anteo</a>
+        <a href="#qr">Códigos QR</a>
+        <a href="#pasaporte">Pasaporte</a>
+      </nav>
+      <button class="boton-idioma" id="boton-idioma" type="button" aria-label="Switch to English"><span data-idioma="es">ES</span><span data-idioma="en">EN</span></button>
+    </div>
+  </header>
+
+  <!-- HUB: Fila de portada con imagen de fondo + tarjeta de texto + botón -->
+  <section class="portada">
+    <div class="contenedor">
+      <span class="etiqueta">6 subregiones · 40 municipios</span>
+      <h1>Descubre Norte de Santander, <em>subregión por subregión</em></h1>
+      <p>Elige una subregión y un municipio: encuentra dónde dormir y dónde comer, mira qué tienes cerca y cómo llegar.</p>
+      <a class="boton" href="#mapa">Explorar el mapa</a>
+    </div>
+    <div class="portada__anteo anteo-saluda">
+      <span class="burbuja">¡Hola! Soy Anteo.<br>¿Exploramos juntos?</span>
+      <!-- Anteo saludando en video sin fondo (WebM con transparencia). En Safari/iPhone, app.js lo cambia por el WebP animado. -->
+      <video class="anteo-video" autoplay loop muted playsinline poster="../multimedia/anteo_saludando_sin_fondo_cuadro.webp" aria-label="Anteo, el oso de anteojos explorador, saludando">
+        <source src="../multimedia/anteo_saludando_sin_fondo.webm" type="video/webm">
+      </video>
+    </div>
+    <span class="portada__credito">Foto: Los Estoraques, La Playa de Belén · Julianruizp, CC BY-SA 4.0</span>
+  </section>
+
+  <!-- SOLO PÁGINA WEB: mapa interactivo (en Hub se reemplaza por una tarjeta de mapa de ArcGIS) -->
+  <section class="seccion" id="mapa">
+    <div class="contenedor">
+      <div class="seccion__titulo revelar">
+        <span class="etiqueta">Mapa interactivo</span>
+        <h2>¿Por dónde quieres empezar?</h2>
+        <p>Cada color es una subregión. Pasa el cursor para ver sus municipios y haz clic para entrar.</p>
+      </div>
+
+      <!-- v5: buscador y "Cerca de mí" -->
+      <div class="barra-mapa">
+        <div class="buscador" id="buscador" role="search">
+          <svg class="lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+          <input id="buscar" type="search" placeholder="Busca un municipio, un hotel o un restaurante…" autocomplete="off" spellcheck="false"
+            role="combobox" aria-label="Buscar en el mapa" aria-controls="resultados" aria-expanded="false" aria-autocomplete="list">
+          <ul class="resultados" id="resultados" role="listbox" aria-label="Resultados"></ul>
+        </div>
+        <button class="boton-ubicacion" id="boton-ubicacion" type="button" title="Usar mi ubicación para ver lo que está cerca">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg>
+          <span>Cerca de mí</span>
+        </button>
+      </div>
+
+      <div class="mapa-app">
+        <div class="mapa-lienzo" id="lienzo">
+          <button class="boton-volver" id="volver">← Todo Norte de Santander</button>
+          <svg id="mapa-svg" role="img" aria-label="Mapa de las subregiones de Norte de Santander"></svg>
+          <div class="ventanita" id="ventanita"></div>
+          <div class="ficha" id="ficha"></div>
+          <div class="tarjeta-ruta" id="tarjeta-ruta" aria-live="polite"></div>
+          <div class="aviso-mapa" id="aviso-mapa" role="status"></div>
+        </div>
+        <!-- Solo en celular: el mapa ocupa casi toda la pantalla; este botón lleva a la lista de abajo -->
+        <button class="ir-lista" id="ir-lista" type="button"><span id="ir-lista-texto">Ver la lista</span> <b aria-hidden="true">↓</b></button>
+        <aside class="panel" id="panel"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUB: 6 tarjetas de imagen (una por subregión), cada una enlaza a su página -->
+  <section class="seccion seccion--blanca" id="subregiones">
+    <div class="contenedor">
+      <div class="seccion__titulo revelar">
+        <span class="etiqueta">Las subregiones</span>
+        <h2>Seis regiones, un mismo departamento</h2>
+        <p>Cada subregión tiene un municipio sede donde Anteo te espera con un código QR.</p>
+      </div>
+      <div class="tarjetas" id="tarjetas"></div>
+    </div>
+  </section>
+
+  <!-- HUB: Fila con imagen + tarjeta de texto -->
+  <section class="seccion" id="anteo">
+    <div class="contenedor anteo-bloque">
+      <div class="anteo-bloque__img revelar">
+        <span class="burbuja" id="burbuja-poses">¡Hola! ¡Búscame en las sedes!</span>
+        <div class="poses-anteo">
+          <img class="activa" src="../multimedia/anteo_saludando.webp" data-dice="¡Hola! ¡Búscame en las sedes!" alt="Anteo saludando">
+          <img src="../multimedia/anteo_con_binoculares.webp" data-dice="Siempre buscando lugares nuevos…" alt="Anteo con binoculares">
+          <img src="../multimedia/anteo_tomando_una_foto.webp" data-dice="¡Sonríe! Esta va para el recuerdo." alt="Anteo tomando una foto">
+          <img src="../multimedia/anteo_leyendo_el_mapa.webp" data-dice="Según el mapa, falta poquito…" alt="Anteo leyendo el mapa">
+          <img src="../multimedia/anteo_celebrando.webp" data-dice="¡Llegamos! ¡Qué belleza!" alt="Anteo celebrando">
+        </div>
+      </div>
+      <div class="revelar" style="--retraso:.15s">
+        <span class="etiqueta">Tu guía</span>
+        <h2>Hola, soy Anteo</h2>
+        <p>Soy un oso de anteojos explorador, como los que viven en los bosques de niebla de Norte de Santander. Me vas a encontrar en cada municipio sede de las subregiones, con mi morral listo para la aventura.</p>
+        <p>Donde me veas, hay un código QR: escanéalo y te llevo directo a los lugares de esa subregión.</p>
+        <a class="boton" href="#qr">¿Cómo funciona?</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUB: 3 tarjetas de texto -->
+  <section class="seccion seccion--blanca" id="qr">
+    <div class="contenedor">
+      <div class="seccion__titulo revelar">
+        <span class="etiqueta">Códigos QR en las sedes</span>
+        <h2>Escanea y explora donde estás</h2>
+      </div>
+      <div class="pasos">
+        <div class="paso revelar" style="--retraso:0s"><img class="paso-anteo" src="../multimedia/anteo_asomandose.webp" alt=""><b>1</b><h3>Encuentra a Anteo</h3><p>En Cúcuta, Salazar de las Palmas, Sardinata, Ocaña, Bochalema y Pamplona hay un Anteo con su código QR.</p></div>
+        <div class="paso revelar" style="--retraso:0.12s"><img class="paso-anteo" src="../multimedia/anteo_tomando_una_foto.webp" alt=""><b>2</b><h3>Escanea el código</h3><p>Usa la cámara de tu celular. No necesitas descargar ninguna aplicación.</p></div>
+        <div class="paso revelar" style="--retraso:0.24s"><img class="paso-anteo" src="../multimedia/anteo_indicando_el_camino.webp" alt=""><b>3</b><h3>Explora tu subregión</h3><p>Se abre el mapa directo en la subregión donde estás, con sus municipios y lugares para visitar.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- v6: Pasaporte de Anteo (diseño provisional) -->
+  <section class="seccion" id="pasaporte">
+    <div class="contenedor pasaporte">
+      <div class="seccion__titulo revelar">
+        <span class="etiqueta">Pasaporte de Anteo</span>
+        <h2>Colecciona los 6 sellos</h2>
+        <p>Cada vez que escaneas el código de Anteo en una sede, ganas el sello de esa subregión. Tus sellos se guardan en este celular.</p>
+      </div>
+      <div class="pasaporte-libro revelar">
+        <div class="pasaporte-progreso" id="pasaporte-progreso"></div>
+        <ul class="pasaporte-sellos" id="pasaporte-sellos"></ul>
+        <div class="pasaporte-acciones">
+          <button type="button" class="boton" data-a="imagen" data-pasaporte-necesita>Descargar mi pasaporte</button>
+          <button type="button" class="boton boton--claro" data-a="enlace" data-pasaporte-necesita>Guardar enlace de respaldo</button>
+        </div>
+        <details class="pasaporte-recuperar">
+          <summary>¿Perdiste tus sellos? Recupéralos</summary>
+          <p>Sube la imagen de tu pasaporte o pega el enlace de respaldo. Solo funciona en el mismo celular con el que ganaste los sellos.</p>
+          <button type="button" class="boton boton--claro" data-a="importar">Subir imagen de mi sello</button>
+          <input type="file" id="pasaporte-archivo" accept="image/png,image/*" hidden>
+          <form id="pasaporte-pegar" class="pasaporte-pegar">
+            <input type="url" placeholder="Pega aquí el enlace de respaldo" aria-label="Enlace de respaldo del pasaporte">
+            <button type="submit" class="boton">Recuperar</button>
+          </form>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUB: Pie de página -->
+  <footer class="pie">
+    <div class="contenedor">
+      <div class="pie__col">
+        <strong>Norte de Santander · Turismo por subregiones</strong>
+        <p>Proyecto desarrollado por <b>MacondoLab</b> de la Universidad Simón Bolívar para la Secretaría de Turismo de Norte de Santander.</p>
+      </div>
+      <div class="pie__col pie__col--der">
+        <p>Diseño y desarrollo web: <b class="pie__autor">Jorge Andres Herrera Aguirre</b></p>
+        <p>Límites municipales: Marco Geoestadístico Nacional, DANE (2020), vía geoBoundaries.</p>
+        <p>Mapa de calles: © OpenStreetMap · OpenMapTiles · OpenFreeMap. Rutas: servicio de OpenStreetMap (FOSSGIS). Clima: Open-Meteo.com.</p>
+        <p><a href="#privacidad" id="abrir-privacidad">Aviso de privacidad</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Aviso de privacidad (Ley 1581 de 2012) -->
+  <dialog class="privacidad" id="privacidad" aria-labelledby="privacidad-titulo">
+    <button class="cerrar" type="button" aria-label="Cerrar">×</button>
+    <h2 id="privacidad-titulo">Aviso de privacidad</h2>
+    <p>Esta página no pide registro, no usa cookies de seguimiento ni guarda datos personales.</p>
+    <h3>Tu ubicación</h3>
+    <p>Solo se usa si tú lo permites (botón «Cerca de mí» o «Cómo llegar») y únicamente dentro de tu navegador, para mostrarte el punto azul, la distancia a cada lugar y el camino. No se guarda ni se envía a la Gobernación.</p>
+    <p>Al pedir una ruta, el punto de salida y el de llegada se envían al servicio público de rutas de OpenStreetMap (FOSSGIS, Alemania) solo para calcular el camino. Si eliges «Iniciar viaje», se abre Google Maps o Waze, que tienen sus propias políticas.</p>
+    <p>Para mostrar el clima de un municipio se consulta el servicio público Open-Meteo con las coordenadas del pueblo, nunca con las tuyas.</p>
+    <h3>Lo que se guarda en tu equipo</h3>
+    <p>Solo el idioma que elijas (español o inglés), para recordarlo en tu próxima visita. Puedes borrarlo limpiando los datos del sitio en tu navegador.</p>
+    <p>Los sellos del Pasaporte de Anteo también se guardan solo en tu equipo. Para que no se puedan copiar a otros celulares, la página calcula una huella del aparato (tipo de navegador, tamaño de pantalla y zona horaria) que nunca sale de tu equipo y no te identifica.</p>
+    <h3>Responsable</h3>
+    <p>Secretaría de Turismo de Norte de Santander. Tratamiento de datos conforme a la Ley 1581 de 2012 de protección de datos personales.</p>
+  </dialog>
+
+  <script src="datos-mapa.js"></script>
+  <script src="datos-limites-indice.js"></script>
+  <script src="datos-hospedaje-comida.js"></script>
+  <script src="iconos-negocios.js"></script>
+  <script src="lib/maplibre-gl.js"></script>
+  <script src="estilo-mapa.js"></script>
+  <script src="mapa-real.js"></script>
+  <script src="datos-cabeceras.js"></script>
+  <script src="frases-clima.js"></script>
+  <script src="clima.js"></script>
+  <script src="app.js"></script>
+  <script src="ubicacion-rutas.js"></script>
+  <script src="buscador.js"></script>
+  <script src="pasaporte.js"></script>
+</body>
+</html>
