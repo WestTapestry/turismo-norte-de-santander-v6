@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Idioma (español / inglés): va primero para que la traducción no se note -->
-  <script src="idioma.js"></script>
+  <script src="idioma.js?v=20261215b"></script>
   <title>Norte de Santander · Turismo por subregiones</title>
   <meta name="description" content="Mapa interactivo de las 6 subregiones turísticas de Norte de Santander.">
   <link rel="icon" type="image/webp" href="../multimedia/anteo_cara.webp">
@@ -22,10 +22,10 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0e5c36">
-  <link rel="stylesheet" href="../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../fuentes/fuentes.css?v=20261215b">
   <!-- Mapa real del municipio: MapLibre 5.24.1 (código abierto, copia local en lib/) + calles de OpenStreetMap (copia local en mapa-base/) -->
   <link rel="stylesheet" href="lib/maplibre-gl.css">
-  <link rel="stylesheet" href="../estilos.css">
+  <link rel="stylesheet" href="../estilos.css?v=20261215b">
 </head>
 <body>
 
@@ -51,6 +51,11 @@
         <a href="#qr">Códigos QR</a>
         <a href="#pasaporte">Pasaporte</a>
       </nav>
+      <!-- Pasaporte de Anteo: siempre visible (en el celular el menú se oculta). pasaporte.js pone el número de sellos y abre la colección -->
+      <button class="boton-pasaporte" id="boton-pasaporte" type="button" aria-label="Mi pasaporte">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h9.6L21.6 12l-4.8 8.5H7.2L2.4 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2.2 1.6"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>
+        <span id="boton-pasaporte-n">0/6</span>
+      </button>
       <button class="boton-idioma" id="boton-idioma" type="button" aria-label="Switch to English"><span data-idioma="es">ES</span><span data-idioma="en">EN</span></button>
     </div>
   </header>
@@ -220,19 +225,19 @@
     <p>Secretaría de Turismo de Norte de Santander. Tratamiento de datos conforme a la Ley 1581 de 2012 de protección de datos personales.</p>
   </dialog>
 
-  <script src="datos-mapa.js"></script>
-  <script src="datos-limites-indice.js"></script>
-  <script src="datos-hospedaje-comida.js"></script>
-  <script src="iconos-negocios.js"></script>
+  <script src="datos-mapa.js?v=20261215b"></script>
+  <script src="datos-limites-indice.js?v=20261215b"></script>
+  <script src="datos-hospedaje-comida.js?v=20261215b"></script>
+  <script src="iconos-negocios.js?v=20261215b"></script>
   <script src="lib/maplibre-gl.js"></script>
-  <script src="estilo-mapa.js"></script>
-  <script src="mapa-real.js"></script>
-  <script src="datos-cabeceras.js"></script>
-  <script src="frases-clima.js"></script>
-  <script src="clima.js"></script>
-  <script src="app.js"></script>
-  <script src="ubicacion-rutas.js"></script>
-  <script src="buscador.js"></script>
-  <script src="pasaporte.js"></script>
+  <script src="estilo-mapa.js?v=20261215b"></script>
+  <script src="mapa-real.js?v=20261215b"></script>
+  <script src="datos-cabeceras.js?v=20261215b"></script>
+  <script src="frases-clima.js?v=20261215b"></script>
+  <script src="clima.js?v=20261215b"></script>
+  <script src="app.js?v=20261215b"></script>
+  <script src="ubicacion-rutas.js?v=20261215b"></script>
+  <script src="buscador.js?v=20261215b"></script>
+  <script src="pasaporte.js?v=20261215b"></script>
 </body>
 </html>

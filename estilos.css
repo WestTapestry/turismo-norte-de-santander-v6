@@ -1230,3 +1230,24 @@ svg *:focus:not(:focus-visible) { outline: none; }
 @media (max-width: 640px) {
   .saludo-anteo--mpio img.pose { width: 136px; height: 172px; margin: -.5rem -.4rem -.5rem -.6rem; }
 }
+
+/* Botón del Pasaporte en el encabezado: siempre visible (en el celular el menú se oculta) */
+.boton-pasaporte {
+  display: inline-flex; align-items: center; gap: .35rem; flex: none; border: 0; border-radius: 999px; cursor: pointer;
+  padding: .38rem .7rem .38rem .55rem; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+  color: var(--amarillo); font: 800 .86rem/1 var(--cuerpo); touch-action: manipulation; transition: background .2s;
+}
+.boton-pasaporte svg { width: 20px; height: 20px; }
+.boton-pasaporte span { color: #fff; }
+.boton-pasaporte:hover { background: rgba(255, 255, 255, .26); }
+.boton-pasaporte:focus-visible { outline: 2px solid var(--amarillo); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .encabezado .boton-pasaporte { margin-left: auto; }
+  .encabezado .contenedor { gap: .55rem; }
+}
+@media (max-width: 420px) {
+  .encabezado .marca { gap: .45rem; }
+  .encabezado .marca img { width: 38px; height: 38px; }
+  .encabezado .marca strong { font-size: .98rem; white-space: nowrap; }
+  .encabezado .marca span { font-size: .7rem; white-space: nowrap; }
+}

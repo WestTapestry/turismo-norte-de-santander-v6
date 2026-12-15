@@ -309,6 +309,13 @@ window.Pasaporte = (function () {
     </div>`;
   }
 
+  /* Abre una ventana <dialog>; en navegadores viejos sin showModal() se muestra igual */
+  function mostrar(d) {
+    if (!d.close) d.close = () => d.removeAttribute("open");
+    if (d.open) return;
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+  }
+
   /* ---------- Libro: ventana con la colección completa ---------- */
   function abrirLibro() {
     let d = document.getElementById("pasaporte-libro");
@@ -326,7 +333,7 @@ window.Pasaporte = (function () {
       });
     }
     pintarLibro();
-    if (!d.open) d.showModal();
+    mostrar(d);
     d.scrollTop = 0;
   }
   function pintarLibro() {
@@ -459,7 +466,7 @@ window.Pasaporte = (function () {
     d.innerHTML = `<button class="cerrar" type="button" aria-label="${T("Cerrar", "Close")}">×</button>` + html;
     d.querySelector(".cerrar").addEventListener("click", () => d.close());
     d.addEventListener("click", e => { if (e.target === d) d.close(); }, { once: true });
-    if (!d.open) d.showModal();
+    mostrar(d);
     return d;
   }
   /* Escena animada del sello recién ganado (tiempos de las fichas técnicas) */
@@ -515,14 +522,19 @@ window.Pasaporte = (function () {
 
   /* ---------- Sección "Pasaporte de Anteo" ---------- */
   function pintarSeccion() {
+    const p = leer(), dis = diseno(), n = cuantos(p);
+    // Botón del encabezado (siempre visible, también en el celular)
+    const bn = document.getElementById("boton-pasaporte-n"), bb = document.getElementById("boton-pasaporte");
+    if (bn) bn.textContent = n + "/6";
+    if (bb) bb.setAttribute("aria-label", T(`Mi pasaporte: ${n} de 6 sellos`, `My passport: ${n} of 6 stamps`));
     const caja = document.getElementById("pasaporte-portada");
     if (!caja) return;
-    const p = leer(), dis = diseno();
     caja.innerHTML = portadaHTML(dis, p);
     const sel = document.getElementById("pasaporte-diseno");
     if (sel) sel.innerHTML = selectorHTML(dis);
   }
   function prepararSeccion() {
+    document.getElementById("boton-pasaporte")?.addEventListener("click", abrirLibro);
     const s = document.getElementById("pasaporte");
     if (!s) return;
     s.addEventListener("click", e => {
@@ -562,15 +574,22 @@ window.Pasaporte = (function () {
     const s = q.toString();
     history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash);
   }
+  // 1) Llegó escaneando el QR de una sede con su código de sello: el sello se guarda YA, antes de pintar nada,
+  //    para que ningún fallo de la parte visual impida ganarlo
+  let selloNuevo = null;
+  if (llegada.qr && ORDEN.includes(llegada.sub) && llegada.sello === codigoSello(llegada.sub)) {
+    const p = leer(), ya = !!p.sellos[llegada.sub];
+    if (!ya) { p.sellos[llegada.sub] = hoy(); guardar(p); }
+    selloNuevo = { id: llegada.sub, ya };
+  }
   document.addEventListener("DOMContentLoaded", () => {
-    prepararSeccion();
+    try { prepararSeccion(); } catch (e) { console.error("Pasaporte:", e); }
     limpiarDireccion();
-    // 1) Llegó escaneando el QR de una sede con su código de sello
-    if (llegada.qr && ORDEN.includes(llegada.sub) && llegada.sello === codigoSello(llegada.sub)) {
-      const p = leer(), ya = !!p.sellos[llegada.sub];
-      if (!ya) { p.sellos[llegada.sub] = hoy(); guardar(p); }
-      pintarSeccion();
-      setTimeout(() => felicitar(llegada.sub, ya), 1400);   // después de la entrada al mapa
+    if (selloNuevo) {
+      setTimeout(() => {   // después de la entrada al mapa
+        try { felicitar(selloNuevo.id, selloNuevo.ya); }
+        catch (e) { console.error("Pasaporte:", e); alert(T("¡Ganaste el sello de ", "You earned the stamp of ") + nombreSub(selloNuevo.id) + "!"); }
+      }, 1400);
     }
     // 2) Abrió un enlace de respaldo
     else if (llegada.pasaporte) {
