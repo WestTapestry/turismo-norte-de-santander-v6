@@ -1104,3 +1104,16 @@ button, a, .boton, [role="button"], [role="tab"] { -webkit-tap-highlight-color: 
 @media (max-width: 640px) {
   .boton-volver { max-width: calc(100% - 2.2rem); font-size: .86rem; text-align: left; line-height: 1.2; }
 }
+
+/* Sin el cuadro azul al tocar en el celular, en TODA la página (también subregiones y municipios del mapa).
+   Esta propiedad se hereda: basta con ponerla en la raíz */
+html { -webkit-tap-highlight-color: transparent; }
+svg *:focus:not(:focus-visible) { outline: none; }
+
+/* Bienvenida del municipio: Anteo más grande (la burbuja ahora trae el clima y es más alta) */
+.saludo-anteo--mpio { align-items: center; }
+/* La imagen trae borde transparente: "cover" lo recorta para que Anteo llene su espacio */
+.saludo-anteo--mpio img.pose { width: 165px; height: 205px; object-fit: cover; object-position: 50% 62%; margin: -.6rem -.4rem -.6rem -.7rem; }
+@media (max-width: 640px) {
+  .saludo-anteo--mpio img.pose { width: 136px; height: 172px; margin: -.5rem -.4rem -.5rem -.6rem; }
+}

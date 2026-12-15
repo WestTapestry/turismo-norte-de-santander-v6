@@ -801,7 +801,7 @@ function pintarPanelMunicipio(nombre) {
   const nH = todos.filter(n => n.tipo === "Hotel").length, nR = todos.length - nH;
   const hayAprox = todos.some(n => n.aprox);
   panel.innerHTML = `
-    <div class="saludo-anteo">
+    <div class="saludo-anteo saludo-anteo--mpio">
       <img class="pose" src="${MULTIMEDIA}${todos.length ? "anteo_indicando_el_camino.webp" : "anteo_pensando.webp"}" alt="Anteo">
       <p>${todos.length
         ? `¡Bienvenido a <b>${escapar(nombre)}</b>! Mira dónde dormir y dónde comer por aquí.`
