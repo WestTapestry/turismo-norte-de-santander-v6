@@ -52,6 +52,10 @@ window.Pasaporte = (function () {
 
   /* Código que va en el QR de cada sede (el mismo cálculo está en qr.html) */
   const codigoSello = id => hash(SAL + "|sello|" + id).slice(0, 7);
+  /* Código para BORRAR un sello (solo para pruebas: va en la hoja de QR de prueba, nunca en los carteles).
+     Lleva su propio código para que nadie pueda mandar un enlace que borre los sellos de otra persona.
+     id = una subregión o "todos" */
+  const codigoBorrar = id => hash(SAL + "|borrar|" + id).slice(0, 7);
 
   /* Huella del celular: datos que no cambian al girar la pantalla ni al actualizar el navegador */
   function huella() {
@@ -795,14 +799,43 @@ window.Pasaporte = (function () {
     pintarSeccion();
   }
 
+  /* ---------- Borrar sellos (QR de prueba) ---------- */
+  function preguntarBorrar(id) {
+    const todos = id === "todos", p = leer();
+    const tiene = todos ? cuantos(p) > 0 : !!p.sellos[id];
+    const nombre = todos ? "" : `${sedeSub(id)} (${nombreSub(id)})`;
+    if (!tiene) {
+      dialogo(`<img class="pasaporte-anteo" src="../multimedia/anteo_pensando.webp" alt=""><h2>${T("No hay nada que borrar", "Nothing to delete")}</h2>
+        <p>${todos ? T("Este celular no tiene sellos guardados.", "This phone has no saved stamps.") : T(`Este celular no tiene el sello de ${esc(nombre)}. Ya puedes escanear su QR para ganarlo.`, `This phone doesn't have the ${esc(nombre)} stamp. You can scan its QR to earn it.`)}</p>`, "dialogo-pasaporte--borrar");
+      return;
+    }
+    const d = dialogo(`<img class="pasaporte-anteo" src="../multimedia/anteo_pensando.webp" alt="">
+      <h2>${todos ? T("¿Borrar todos tus sellos?", "Delete all your stamps?") : T("¿Borrar este sello?", "Delete this stamp?")}</h2>
+      <p>${todos ? T(`Se borrarán los ${cuantos(p)} sellos de este celular. Tu lista de Mi viaje no se toca.`, `The ${cuantos(p)} stamps on this phone will be deleted. Your trip list is kept.`) : T(`Se borrará el sello de <b>${esc(nombre)}</b> de este celular. Los demás sellos se quedan.`, `The <b>${esc(nombre)}</b> stamp will be deleted from this phone. Your other stamps stay.`)}</p>
+      <div class="pasaporte-acciones">
+        <button type="button" class="boton" data-a="borrar">${T("Sí, borrar", "Yes, delete")}</button>
+        <button type="button" class="boton boton--claro" data-a="no">${T("Cancelar", "Cancel")}</button>
+      </div>`, "dialogo-pasaporte--borrar");
+    d.querySelector('[data-a="no"]').addEventListener("click", () => d.close());
+    d.querySelector('[data-a="borrar"]').addEventListener("click", () => {
+      const q = leer();
+      if (todos) q.sellos = {}; else delete q.sellos[id];
+      guardar(q);
+      pintarSeccion(); pintarLibro();
+      dialogo(`<img class="pasaporte-anteo" src="../multimedia/anteo_pulgar_arriba.webp" alt=""><h2>${T("Listo, sello borrado", "Done, stamp deleted")}</h2>
+        <p>${todos ? T("Ya no tienes sellos en este celular. Escanea cualquier QR para empezar de nuevo.", "You have no stamps on this phone now. Scan any QR to start again.") : T(`Escanea otra vez el QR de ${esc(nombre)} para volver a ganarlo.`, `Scan the ${esc(nombre)} QR again to earn it back.`)}</p>
+        <p class="pasaporte-progreso">${T(`Llevas ${cuantos(q)} de 6 sellos.`, `You have ${cuantos(q)} of 6 stamps.`)}</p>`, "dialogo-pasaporte--borrar");
+    });
+  }
+
   /* ---------- Al abrir la página ---------- */
   // Se leen ya (antes de que el mapa reescriba la dirección)
   const params = new URLSearchParams(location.search);
-  const llegada = { sub: params.get("subregion"), qr: params.get("qr") === "1", sello: params.get("sello"), pasaporte: params.get("pasaporte"), diseno: params.get("diseno") };
+  const llegada = { sub: params.get("subregion"), qr: params.get("qr") === "1", sello: params.get("sello"), pasaporte: params.get("pasaporte"), diseno: params.get("diseno"), borrar: params.get("borrar") };
   if (DISENOS[llegada.diseno]) { try { localStorage.setItem(CLAVE_DISENO, llegada.diseno); } catch (e) {} }
   function limpiarDireccion() {
     const q = new URLSearchParams(location.search);
-    ["sello", "pasaporte", "diseno"].forEach(k => q.delete(k));
+    ["sello", "pasaporte", "diseno", "borrar"].forEach(k => q.delete(k));
     const s = q.toString();
     history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash);
   }
@@ -828,12 +861,17 @@ window.Pasaporte = (function () {
         aviso();
       }, 900);
     }
-    // 2) Abrió un enlace de respaldo
+    // 2) Abrió un QR de prueba para borrar un sello (o todos)
+    else if (llegada.borrar) {
+      const id = [...ORDEN, "todos"].find(i => codigoBorrar(i) === llegada.borrar);
+      if (id) setTimeout(() => preguntarBorrar(id), 800);
+    }
+    // 3) Abrió un enlace de respaldo
     else if (llegada.pasaporte) {
       setTimeout(() => { try { resultadoImportar(importarToken(llegada.pasaporte)); } catch (e) { resultadoImportar(0, e); } pintarSeccion(); }, 800);
     }
   });
   document.addEventListener("idioma-cambiado", () => { pintarSeccion(); pintarLibro(); });
 
-  return { leer, huella, codigoSello, empacar, desempacar, crearImagen, leerMetadato, importarArchivo, importarToken, descargarImagen, felicitar, celebrar, crearHistoria, compartirHistoria, pintarSeccion, abrirLibro, elegirDiseno };
+  return { leer, huella, codigoSello, codigoBorrar, empacar, desempacar, crearImagen, leerMetadato, importarArchivo, importarToken, descargarImagen, felicitar, celebrar, crearHistoria, compartirHistoria, pintarSeccion, abrirLibro, elegirDiseno };
 })();
