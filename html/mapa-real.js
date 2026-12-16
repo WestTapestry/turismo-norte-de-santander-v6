@@ -11,6 +11,7 @@ window.MapaReal = (function () {
   let mapa = null, cargado = null, fallo = false, visible = false, actual = null;
   let marcadores = {}, enPantalla = {}, zoomMpio = null, cajaMpio = null, pendiente = 0;
   let limitesVista = null, hayRuta = false, marcadorYo = null, marcadorMeta = null, eligiendo = null;
+  let marcadorServicio = null, marcadoresRecorrido = [];   // v6: servicio de "Información útil" que se está mirando
   const contenedor = () => document.getElementById("mapa-real");
   // En computador la rueda siempre hace zoom (sin Ctrl). En celular el mapa se mueve con un dedo y se acerca con dos
   const tactil = () => matchMedia("(hover: none) and (pointer: coarse)").matches;
@@ -115,6 +116,10 @@ window.MapaReal = (function () {
     mapa.addLayer({ id: "ruta-borde", type: "line", source: "ruta", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 6, 16, 12] } }, primerNombre);
     mapa.addLayer({ id: "ruta-linea", type: "line", source: "ruta", filter: ["!=", ["get", "modo"], "pie"], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#2563eb", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3.5, 16, 7] } }, primerNombre);
     mapa.addLayer({ id: "ruta-pie", type: "line", source: "ruta", filter: ["==", ["get", "modo"], "pie"], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#2563eb", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3.5, 16, 7], "line-dasharray": [0.1, 1.8] } }, primerNombre);
+    // v6: recorrido de Anteo (camino a pie entre las paradas)
+    mapa.addSource("recorrido", { type: "geojson", data: vacio });
+    mapa.addLayer({ id: "recorrido-borde", type: "line", source: "recorrido", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 17, 11] } }, primerNombre);
+    mapa.addLayer({ id: "recorrido-linea", type: "line", source: "recorrido", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 17, 6], "line-dasharray": [1.2, 1.4] } }, primerNombre);
     // Encima de todo: nombres de los vecinos
     mapa.addLayer({ id: "vecinos-nombres", type: "symbol", source: "vecinos-etq",
       layout: { "text-field": ["get", "texto"], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-max-width": 6, "text-line-height": 1.15, "text-allow-overlap": false, "text-padding": 8 },
@@ -308,6 +313,8 @@ window.MapaReal = (function () {
       limitesVista = null;
       if (hayRuta) { hayRuta = false; mapa.getSource("ruta")?.setData(vacio); marcadorMeta?.remove(); }
       limpiarMarcadores();
+      marcadorServicio?.remove(); marcadorServicio = null;
+      marcadoresRecorrido.forEach(m => m.remove()); marcadoresRecorrido = []; mapa.getSource("recorrido")?.setData(vacio);
       contenedor()?.classList.remove("visible");
       svg.classList.remove("bajo-mapa");
     },
@@ -319,6 +326,43 @@ window.MapaReal = (function () {
       if (!visible || n.aprox) return;
       mapa.flyTo({ center: [n.lon, n.lat], zoom: Math.max(mapa.getZoom(), 16.5), offset: desplazarPorFicha(), duration: 1100 });
     },
+
+    /* v6: muestra un servicio de "Información útil" (hospital, policía…) y vuela hasta él */
+    mostrarServicio(n) {
+      if (!visible || n.aprox || n.lat == null) return false;
+      marcadorServicio?.remove();
+      const el = document.createElement("div");
+      el.className = "pin-servicio";
+      el.title = n.nombre;
+      el.innerHTML = window.insigniaNegocio(n.tipo, 40);
+      marcadorServicio = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([n.lon, n.lat]).addTo(mapa);
+      mapa.flyTo({ center: [n.lon, n.lat], zoom: Math.max(mapa.getZoom(), 16.5), duration: 1100 });
+      return true;
+    },
+    quitarServicio() { marcadorServicio?.remove(); marcadorServicio = null; },
+
+    /* v6: recorrido de Anteo: paradas numeradas + camino a pie; encuadra todo */
+    mostrarRecorrido(paradas, linea, color) {
+      if (!visible) return false;
+      this.quitarRecorrido();
+      mapa.getSource("recorrido")?.setData({ type: "Feature", properties: { color: color || "#0e5c36" }, geometry: linea });
+      paradas.forEach((p, i) => {
+        const el = document.createElement("div");
+        el.className = "pin-parada" + (p.carro ? " carro" : "");
+        el.style.setProperty("--color", color || "#0e5c36");
+        el.style.animationDelay = i * 90 + "ms";
+        el.textContent = i + 1;
+        el.title = p.n;
+        marcadoresRecorrido.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([p.lo, p.la]).addTo(mapa));
+      });
+      // Se encuadra el camino a pie (las paradas "en carro" quedan fuera del centro; se ven al alejar)
+      const pts = paradas.filter(p => !p.carro).map(p => [p.lo, p.la]).concat(linea?.coordinates || []);
+      const c = pts.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [180, 90, -180, -90]);
+      soltarLimites();
+      mapa.fitBounds([[c[0], c[1]], [c[2], c[3]]], { padding: relleno(), maxZoom: 17, duration: 1100 });
+      return true;
+    },
+    quitarRecorrido() { if (!mapa) return; marcadoresRecorrido.forEach(m => m.remove()); marcadoresRecorrido = []; mapa.getSource("recorrido")?.setData(vacio); if (limitesVista && !hayRuta) aplicarLimites(); },
 
     /* ---------- Punto azul: dónde está la persona ---------- */
     ponerYo(pos) {

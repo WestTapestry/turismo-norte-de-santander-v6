@@ -219,8 +219,10 @@ window.Pasaporte = (function () {
       <img src="${DIR}p02_etiqueta_fecha.webp" alt=""><span class="et-fecha" style="${letra((en() ? 108 : 124) * lado / 1024, W)}">${esc(fechaBonita(f))}</span>
     </span>`;
   }
-  const selloImg = (d, id, x, y, lado, W, H, clase = "") =>
-    `<img class="pc-sello ${clase}" src="${DIR}${d}_sello_${id}.webp" alt="${esc(simbolo(d, id))}" style="${box(x, y, lado, lado, W, H)}">`;
+  const selloImg = (d, id, x, y, lado, W, H, clase = "", extra = "") =>
+    `<img class="pc-sello ${clase}" src="${DIR}${d}_sello_${id}.webp" alt="${esc(simbolo(d, id))}" style="${box(x, y, lado, lado, W, H)}" ${extra}>`;
+  // En la colección cada sello ganado se puede tocar para compartirlo en historias
+  const compartible = id => `data-a="historia" data-id="${id}" role="button" tabindex="0" title="${T("Compartir este sello", "Share this stamp")}"`;
 
   /* ---------- Colección (las páginas con los 6 espacios) ---------- */
   function coleccionP02(p) {
@@ -230,7 +232,7 @@ window.Pasaporte = (function () {
     h += texto("pc-contador", 662, 284, 260, W, H, 50, T(`${n} de 6`, `${n} of 6`));
     for (const id of ORDEN) {
       const [x, y] = C.cajas[id], f = p.sellos[id];
-      if (f) h += selloImg("p02", id, x, y, C.lado, W, H);
+      if (f) h += selloImg("p02", id, x, y, C.lado, W, H, "", compartible(id));
       // Nombres largos: Occidente va en dos líneas (se sube un poco) y una sede larga se achica para caber en una línea
       const dosLineas = /\(/.test(nombreSub(id)), sede = sedeSub(id);
       h += texto("pc-sub", x - 26, y + (dosLineas ? 346 : 360), 376, W, H, 36, esc(nombreSub(id)));
@@ -248,7 +250,7 @@ window.Pasaporte = (function () {
     for (const id of ORDEN) {
       const [x, y] = C.cajas[id], f = p.sellos[id];
       const tx = f ? 513 : 435, tw = f ? 466 : 530;
-      if (f) h += selloImg("p03", id, x, y, C.lado, W, H) + matasellos(id, f, 309, y + 69, 246, W, H);
+      if (f) h += selloImg("p03", id, x, y, C.lado, W, H, "", compartible(id)) + matasellos(id, f, 309, y + 69, 246, W, H);
       h += texto("pc-sub izq", tx, y + 52, tw, W, H, 40, esc(nombreSub(id)));
       h += texto("pc-sede izq", tx, y + 124, tw, W, H, sedeSub(id).length > 16 ? 39 : 47, esc(sedeSub(id)));
       h += f ? texto("pc-fecha izq", 579, y + 222, 400, W, H, 38, esc(fechaBonita(f)))
@@ -330,7 +332,9 @@ window.Pasaporte = (function () {
         if (b.dataset.a === "imagen") descargarImagen(null, b);
         else if (b.dataset.a === "enlace") compartirEnlace(b);
         else if (b.dataset.a === "cerrar") d.close();
+        else if (b.dataset.a === "historia") compartirHistoria(b.dataset.id, null);
       });
+      d.addEventListener("keydown", e => { const b = e.target.closest?.("[data-a=\"historia\"]"); if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); compartirHistoria(b.dataset.id, null); } });
     }
     pintarLibro();
     mostrar(d);
@@ -348,7 +352,7 @@ window.Pasaporte = (function () {
       ${n === 6 ? premioHTML(dis) : ""}
       <div class="pas-libro__pie">
         <button type="button" class="boton boton--claro" data-a="enlace" ${n ? "" : "disabled"}>${T("Guardar enlace de respaldo", "Save backup link")}</button>
-        <p>${n ? T("Guarda la imagen o el enlace: si el navegador borra tus datos, con ellos recuperas tus sellos en este celular.", "Keep the image or the link: if your browser clears its data, they restore your stamps on this phone.")
+        <p>${n ? T("Toca un sello para compartirlo en tus historias. Guarda la imagen o el enlace de respaldo: si el navegador borra tus datos, con ellos recuperas tus sellos en este celular.", "Tap a stamp to share it to your stories. Keep the backup image or link: if your browser clears its data, they restore your stamps on this phone.")
                : T("Aún no tienes sellos. Busca a Anteo en las 6 sedes y escanea su código QR.", "You don't have any stamps yet. Find Anteo in the 6 main towns and scan his QR code.")}</p>
       </div>`;
   }
@@ -498,6 +502,7 @@ window.Pasaporte = (function () {
       <p><b>${esc(nombreSub(id))}</b> · ${T("sede", "main town")} ${esc(sedeSub(id))}</p>
       <p class="pasaporte-progreso">${n === 6 ? T("Conseguiste los 6 sellos de Norte de Santander. ¡Eres un explorador de verdad!", "You got all 6 stamps of Norte de Santander. You're a true explorer!") : T(`Llevas ${n} de 6 sellos. Busca a Anteo en las otras sedes.`, `You have ${n} of 6 stamps. Find Anteo in the other main towns.`)}</p>
       ${n === 6 ? premioHTML(dis) : ""}
+      <button type="button" class="boton boton--historia" data-a="historia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${T("Compartir en mis historias", "Share to my stories")}</button>
       <div class="pasaporte-acciones">
         <button type="button" class="boton" data-a="ver">${dis === "p02" ? T("Ver mi morral", "See my backpack") : T("Ver mi colección", "See my collection")}</button>
         <button type="button" class="boton boton--claro" data-a="imagen">${T("Guardar respaldo (imagen)", "Save backup (image)")}</button>
@@ -508,7 +513,234 @@ window.Pasaporte = (function () {
     d.querySelector('[data-a="imagen"]').addEventListener("click", e => descargarImagen(id, e.currentTarget));
     d.querySelector('[data-a="enlace"]').addEventListener("click", e => compartirEnlace(e.currentTarget));
     d.querySelector('[data-a="ver"]').addEventListener("click", () => { d.close(); abrirLibro(); });
+    d.querySelector('[data-a="historia"]').addEventListener("click", e => compartirHistoria(id, e.currentTarget));
   }
+  /* =====================================================================
+     CELEBRACIÓN A PANTALLA COMPLETA (sello nuevo)
+     Cae el sello con rebote → onda y confeti del color de la subregión → Anteo celebra →
+     el contador sube → el sello vuela al botón del pasaporte del encabezado.
+     Tocar la pantalla o "Continuar" salta al final. Con "reducir movimiento" no se muestra.
+     ===================================================================== */
+  function confeti(cv) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const c = cv.getContext("2d"); c.scale(dpr, dpr);
+    const ps = []; let corriendo = false, antes = 0, inicio = 0;
+    function lanzar(x, y, n, angulo, abre, vel, colores) {
+      for (let i = 0; i < n; i++) {
+        const a = angulo + (Math.random() - 0.5) * abre, v = vel * (0.45 + Math.random() * 0.75);
+        ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.17 + Math.random() * 0.1, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35,
+                  t: Math.random() * 6.3, vt: 0.08 + Math.random() * 0.14, w: 7 + Math.random() * 7, h: 4 + Math.random() * 5,
+                  col: colores[i % colores.length], redondo: Math.random() < 0.28 });
+      }
+      if (!corriendo) { corriendo = true; antes = inicio = performance.now(); requestAnimationFrame(paso); }
+    }
+    function paso(ahora) {
+      const k = Math.min(3, (ahora - antes) / 16.7); antes = ahora;
+      c.clearRect(0, 0, W, H);
+      for (let i = ps.length - 1; i >= 0; i--) {
+        const p = ps[i];
+        p.vx *= Math.pow(0.985, k); p.vy = p.vy * Math.pow(0.985, k) + p.g * k;
+        p.x += p.vx * k; p.y += p.vy * k; p.r += p.vr * k; p.t += p.vt * k;
+        if (p.y > H + 30) { ps.splice(i, 1); continue; }
+        c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.scale(1, Math.cos(p.t));   // "voltea" como papel
+        c.fillStyle = p.col;
+        if (p.redondo) { c.beginPath(); c.arc(0, 0, p.h * 0.8, 0, 6.3); c.fill(); } else c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        c.restore();
+      }
+      if (ps.length && ahora - inicio < 6000) requestAnimationFrame(paso); else { corriendo = false; c.clearRect(0, 0, W, H); }
+    }
+    return { lanzar };
+  }
+  const precargar = src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => ok(); i.src = src; setTimeout(ok, 2500); });
+
+  async function celebrar(id, n) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const dis = diseno(), col = color(id), completo = n === 6;
+    const srcSello = `${DIR}${dis}_sello_${id}.webp`, srcAnteo = "../multimedia/anteo_celebrando.webp";
+    await Promise.all([precargar(srcSello), precargar(srcAnteo)]);
+    const bn = document.getElementById("boton-pasaporte-n"), bb = document.getElementById("boton-pasaporte");
+    if (bn) bn.textContent = (n - 1) + "/6";
+    const f = document.createElement("div");
+    f.className = `pas-fiesta pas-fiesta--${dis}${completo ? " pas-fiesta--completo" : ""}`;
+    f.style.setProperty("--c", col);
+    f.setAttribute("role", "status");
+    const ganado = completo ? T("¡Pasaporte completo!", "Passport complete!") : dis === "p02" ? T("¡Nuevo parche!", "New patch!") : T("¡Nueva estampilla!", "New stamp!");
+    f.innerHTML = `
+      <div class="pf-rayos" aria-hidden="true"></div>
+      <canvas class="pf-confeti" aria-hidden="true"></canvas>
+      <img class="pf-anteo" src="${srcAnteo}" alt="">
+      <div class="pf-contenido">
+        <p class="pf-arriba">${ganado}</p>
+        <div class="pf-centro"><span class="pf-onda" aria-hidden="true"></span><img class="pf-sello" src="${srcSello}" alt="${esc(simbolo(dis, id))}"></div>
+        <p class="pf-nombre"><b>${esc(sedeSub(id))}</b><span>${esc(nombreSub(id))}</span></p>
+        <p class="pf-cuenta"><span class="pf-n">${n - 1}</span> ${T("de 6 sellos", "of 6 stamps")}</p>
+        <button type="button" class="pf-seguir">${T("Continuar", "Continue")} <span aria-hidden="true">→</span></button>
+      </div>`;
+    document.body.appendChild(f);
+    const cf = confeti(f.querySelector(".pf-confeti"));
+    const colores = [col, "#f4c21b", "#fbf7ec", "#ffffff", col, "#3f9e4d"];
+    const relojes = [];
+    const luego = (ms, fn) => relojes.push(setTimeout(fn, ms));
+
+    return new Promise(listo => {
+      let saliendo = false;
+      // El sello aterriza (~0,85 s): onda, sacudida y confeti
+      luego(850, () => {
+        f.classList.add("aterrizo");
+        const r = f.querySelector(".pf-sello").getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        cf.lanzar(cx, cy, completo ? 170 : 120, -Math.PI / 2, Math.PI * 2, 15, colores);
+        if (completo) {
+          luego(650, () => { cf.lanzar(0, innerHeight, 90, -Math.PI / 3, 0.7, 22, colores); cf.lanzar(innerWidth, innerHeight, 90, -2 * Math.PI / 3, 0.7, 22, colores); });
+        }
+      });
+      // El contador sube
+      luego(1750, () => { const s = f.querySelector(".pf-n"); s.textContent = n; s.classList.add("pop"); });
+      luego(completo ? 4300 : 3400, salir);
+      // Tocar en cualquier parte (después de que caiga el sello) salta al final
+      const salto = e => { if (e.target.closest(".pf-seguir") || performance.now() - t0 > 700) salir(); };
+      const t0 = performance.now();
+      f.addEventListener("click", salto);
+      const tecla = e => { if (e.key === "Escape" || e.key === "Enter") salir(); };
+      document.addEventListener("keydown", tecla);
+      f.querySelector(".pf-seguir").focus({ preventScroll: true });
+
+      function salir() {
+        if (saliendo) return; saliendo = true;
+        relojes.forEach(clearTimeout);
+        document.removeEventListener("keydown", tecla);
+        const sello = f.querySelector(".pf-sello"), r = sello.getBoundingClientRect();
+        const b = bb?.getBoundingClientRect(), visible = b && b.width && b.top >= 0 && b.bottom <= innerHeight;
+        f.classList.add("sale");
+        const terminar = () => {
+          if (bn) bn.textContent = n + "/6";
+          if (bb) { bb.classList.remove("recibe"); void bb.offsetWidth; bb.classList.add("recibe"); setTimeout(() => bb.classList.remove("recibe"), 900); }
+          setTimeout(() => f.remove(), 450);
+          listo();
+        };
+        if (!visible || !r.width) return setTimeout(terminar, 350);
+        // Copia del sello que vuela hasta el botón del pasaporte
+        const v = document.createElement("img");
+        v.className = "pf-vuela"; v.src = sello.src; v.alt = "";
+        Object.assign(v.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+        document.body.appendChild(v);
+        const dx = b.left + b.width / 2 - (r.left + r.width / 2), dy = b.top + b.height / 2 - (r.top + r.height / 2);
+        const s = Math.max(0.08, (b.height * 1.1) / r.height);
+        const vuelo = v.animate([
+          { transform: "translate(0,0) scale(1) rotate(0deg)", opacity: 1 },
+          { transform: `translate(${dx * 0.35}px, ${dy * 0.15 - 40}px) scale(${0.62}) rotate(-14deg)`, opacity: 1, offset: 0.4 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotate(10deg)`, opacity: 0.9 },
+        ], { duration: 720, easing: "cubic-bezier(.55,0,.35,1)", fill: "forwards" });
+        vuelo.onfinish = () => { v.remove(); terminar(); };
+      }
+    });
+  }
+
+  /* =====================================================================
+     IMAGEN PARA HISTORIAS (1080 × 1920) para presumir un sello en redes.
+     Lleva un QR a la página (NUNCA al sello: así nadie gana el sello desde la foto)
+     ===================================================================== */
+  function textoAjustado(c, t, ancho, tam, peso, familia) {
+    let s = tam;
+    do { c.font = `${peso} ${s}px ${familia}`; s -= 2; } while (c.measureText(t).width > ancho && s > 20);
+  }
+  async function crearHistoria(id) {
+    const p = leer(), f = p.sellos[id], dis = diseno(), n = cuantos(p), col = color(id), W = 1080, H = 1920;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    const titulos = dis === "p02" ? '"Baloo 2", sans-serif' : "Fraunces, Georgia, serif";
+    await Promise.all(['800 60px "Baloo 2"', "700 60px Fraunces", "800 30px Nunito", "700 30px Nunito"].map(x => document.fonts?.load(x))).catch(() => {});
+    const [sello, anteo] = await Promise.all([cargarImg(`${DIR}${dis}_sello_${id}.webp`).catch(() => null), cargarImg("../multimedia/anteo_celebrando.webp").catch(() => null)]);
+    // Fondo: color de la subregión que se oscurece hacia abajo, con brillo y rayos detrás del sello
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, col); g.addColorStop(0.55, "#0e5c36"); g.addColorStop(1, "#052a19");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = 830;   // zona segura de historias: ~250 px libres arriba y abajo
+    c.save(); c.translate(cx, cy); c.fillStyle = "rgba(255,255,255,.07)";
+    for (let i = 0; i < 18; i++) { c.rotate(Math.PI / 9); c.beginPath(); c.moveTo(0, 0); c.lineTo(-90, -1500); c.lineTo(90, -1500); c.closePath(); c.fill(); }
+    c.restore();
+    const brillo = c.createRadialGradient(cx, cy, 40, cx, cy, 520);
+    brillo.addColorStop(0, "rgba(255,255,255,.38)"); brillo.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = brillo; c.fillRect(0, 0, W, H);
+    // Confeti fijo (siempre el mismo dibujo para cada subregión)
+    let semilla = parseInt(hash(id), 36) % 2147483647 || 7;
+    const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+    const colores = [col, "#f4c21b", "#fbf7ec", "#ffffff"];
+    for (let i = 0; i < 70; i++) {
+      const x = azar() * W, y = 300 + azar() * 1000;
+      if (Math.hypot(x - cx, y - cy) < 380) continue;
+      c.save(); c.translate(x, y); c.rotate(azar() * 6.3); c.fillStyle = colores[i % 4]; c.globalAlpha = 0.85;
+      if (azar() < 0.3) { c.beginPath(); c.arc(0, 0, 7, 0, 6.3); c.fill(); } else c.fillRect(-9, -5, 18, 10);
+      c.restore();
+    }
+    c.textAlign = "center"; c.textBaseline = "middle";
+    // Encabezado
+    c.fillStyle = "#f4c21b"; c.font = '800 46px "Baloo 2", sans-serif';
+    c.fillText(T("PASAPORTE DE ANTEO", "ANTEO'S PASSPORT"), cx, 235);
+    c.fillStyle = "#ffffff";
+    textoAjustado(c, dis === "p02" ? T("¡Gané el parche de", "I earned the patch of") : T("¡Gané la estampilla de", "I earned the stamp of"), 960, 76, 800, titulos);
+    c.fillText(dis === "p02" ? T("¡Gané el parche de", "I earned the patch of") : T("¡Gané la estampilla de", "I earned the stamp of"), cx, 335);
+    textoAjustado(c, sedeSub(id) + "!", 980, 118, 800, titulos);
+    c.fillStyle = "#f4c21b"; c.fillText(sedeSub(id) + "!", cx, 445);
+    // Sello grande con sombra
+    if (sello) {
+      const L = 600;
+      c.save(); c.shadowColor = "rgba(0,0,0,.4)"; c.shadowBlur = 50; c.shadowOffsetY = 24;
+      c.translate(cx, cy); c.rotate(-0.05); c.drawImage(sello, -L / 2, -L / 2, L, L); c.restore();
+    }
+    // Subregión, símbolo y fecha
+    c.fillStyle = "#fbf7ec";
+    textoAjustado(c, nombreSub(id), 940, 44, 800, "Nunito, sans-serif");
+    c.fillText(nombreSub(id), cx, 1190);
+    c.fillStyle = "rgba(251,247,236,.85)"; textoAjustado(c, simbolo(dis, id), 900, 34, 700, "Nunito, sans-serif");
+    c.fillText(simbolo(dis, id), cx, 1246);
+    if (f) { c.fillStyle = "#f4c21b"; c.font = "800 36px Nunito, sans-serif"; c.fillText(fechaBonita(f), cx, 1302); }
+    // Progreso: 6 puntos
+    const py = 1378;
+    ORDEN.forEach((o, i) => {
+      const x = cx + (i - 2.5) * 62;
+      c.beginPath(); c.arc(x, py, 20, 0, 6.3);
+      if (p.sellos[o]) { c.fillStyle = color(o); c.fill(); c.lineWidth = 5; c.strokeStyle = "#fff"; c.stroke(); }
+      else { c.lineWidth = 4; c.strokeStyle = "rgba(255,255,255,.45)"; c.stroke(); }
+    });
+    c.fillStyle = "#ffffff"; c.font = "800 32px Nunito, sans-serif";
+    c.fillText(n === 6 ? T("¡Las 6 subregiones completas!", "All 6 subregions complete!") : T(`${n} de 6 subregiones`, `${n} of 6 subregions`), cx, py + 64);
+    // Anteo celebrando (abajo a la izquierda) y QR a la página (abajo a la derecha)
+    if (anteo) c.drawImage(anteo, -30, H - 500, 500, 500);
+    if (!window.qrcode) await new Promise(ok => { const s = document.createElement("script"); s.src = "qrcode.js"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+    try {
+      const q = qrcode(0, "M"); q.addData(location.origin + location.pathname); q.make();
+      const m = q.getModuleCount(), t = Math.floor(230 / m), lado = t * m, caja = lado + 2 * t * 3, qx = W - 90 - caja, qy = H - 235 - caja;
+      c.fillStyle = "#fff"; c.beginPath(); c.roundRect ? c.roundRect(qx, qy, caja, caja, 24) : c.rect(qx, qy, caja, caja); c.fill();
+      c.fillStyle = "#083d24";
+      for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) if (q.isDark(a, b)) c.fillRect(qx + t * 3 + b * t, qy + t * 3 + a * t, t, t);
+      c.fillStyle = "#fbf7ec"; c.font = "800 25px Nunito, sans-serif";
+      c.fillText(T("Descubre Norte de Santander", "Discover Norte de Santander"), qx + caja / 2, qy + caja + 42);
+    } catch (e) { console.warn("QR de la historia:", e); }
+    const blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
+    return blob;
+  }
+  async function compartirHistoria(id, boton) {
+    if (!leer().sellos[id]) return;
+    if (boton) boton.classList.add("trabajando");
+    try {
+      const blob = await crearHistoria(id);
+      const nombre = `anteo-${sedeSub(id).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\W+/g, "-")}.png`;
+      const archivo = new File([blob], nombre, { type: "image/png" });
+      const texto = T(`¡Gané el sello de ${sedeSub(id)} en el Pasaporte de Anteo! Descubre Norte de Santander:`, `I earned the ${sedeSub(id)} stamp in Anteo's Passport! Discover Norte de Santander:`);
+      if (navigator.canShare?.({ files: [archivo] }) && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ files: [archivo], title: T("Pasaporte de Anteo", "Anteo's Passport"), text: texto + " " + location.origin + location.pathname }); return; }
+        catch (e) { if (e.name === "AbortError") return; }
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = nombre;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      avisar(boton, T("¡Imagen descargada!", "Image downloaded!"));
+    } finally { if (boton) boton.classList.remove("trabajando"); }
+  }
+
   function resultadoImportar(nuevos, error) {
     if (error) {
       dialogo(`<img class="pasaporte-anteo" src="../multimedia/anteo_pensando.webp" alt=""><h2>${error.otroEquipo ? T("Ese sello no es de este celular", "That stamp isn't from this phone") : T("No pude importar el sello", "I couldn't import the stamp")}</h2><p>${esc(error.message)}</p>`, "dialogo-pasaporte--error");
@@ -586,10 +818,15 @@ window.Pasaporte = (function () {
     try { prepararSeccion(); } catch (e) { console.error("Pasaporte:", e); }
     limpiarDireccion();
     if (selloNuevo) {
-      setTimeout(() => {   // después de la entrada al mapa
+      const aviso = () => {
         try { felicitar(selloNuevo.id, selloNuevo.ya); }
         catch (e) { console.error("Pasaporte:", e); alert(T("¡Ganaste el sello de ", "You earned the stamp of ") + nombreSub(selloNuevo.id) + "!"); }
-      }, 1400);
+      };
+      setTimeout(async () => {   // después de la entrada al mapa
+        // Sello nuevo: primero la celebración a pantalla completa; si algo falla, igual sale la ventana
+        if (!selloNuevo.ya) { try { await celebrar(selloNuevo.id, cuantos(leer())); } catch (e) { console.error("Pasaporte:", e); document.querySelector(".pas-fiesta")?.remove(); pintarSeccion(); } }
+        aviso();
+      }, 900);
     }
     // 2) Abrió un enlace de respaldo
     else if (llegada.pasaporte) {
@@ -598,5 +835,5 @@ window.Pasaporte = (function () {
   });
   document.addEventListener("idioma-cambiado", () => { pintarSeccion(); pintarLibro(); });
 
-  return { leer, huella, codigoSello, empacar, desempacar, crearImagen, leerMetadato, importarArchivo, importarToken, descargarImagen, felicitar, pintarSeccion, abrirLibro, elegirDiseno };
+  return { leer, huella, codigoSello, empacar, desempacar, crearImagen, leerMetadato, importarArchivo, importarToken, descargarImagen, felicitar, celebrar, crearHistoria, compartirHistoria, pintarSeccion, abrirLibro, elegirDiseno };
 })();

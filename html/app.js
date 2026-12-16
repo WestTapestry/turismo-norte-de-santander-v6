@@ -775,6 +775,7 @@ function abrirFichaNegocio(n) {
         ${web ? `<li><span>Sitio web</span><a href="${escapar(web)}" target="_blank" rel="noopener">${escapar(web.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a></li>` : ""}
       </ul>
       ${redes.length ? `<div class="ficha-redes">${redes.map(([k, url, txt]) => `<a class="red red--${k}" href="${escapar(url)}" ${k === "correo" ? "" : 'target="_blank" rel="noopener"'} title="${txt}" aria-label="${txt}">${ICONOS[k]}<span>${txt}</span></a>`).join("")}</div>` : ""}
+      ${window.MiViaje ? window.MiViaje.botonHTML(window.MiViaje.deNegocio(n), "mv-guardar--ficha") : ""}
       ${n.aprox ? `<div class="ficha-aprox">No tiene ubicación exacta en el mapa: está en el casco urbano.</div>` : ""}
       <div class="ficha-acciones">
         ${n.aprox
@@ -787,6 +788,7 @@ function abrirFichaNegocio(n) {
   ficha.querySelector(".cerrar").addEventListener("click", cerrarFicha);
   ficha.querySelector(".boton-compartir").addEventListener("click", e => compartirLugar(n, e.currentTarget));
   ficha.querySelector(".boton-ruta")?.addEventListener("click", () => window.Rutas?.trazar(n));
+  window.MiViaje?.conectar(ficha.querySelector(".mv-guardar"), window.MiViaje.deNegocio(n));   // v6: guardar en Mi viaje
   ficha.querySelector(".ficha-foto img")?.addEventListener("error", e => e.target.closest(".ficha-foto").replaceWith(Object.assign(document.createElement("div"), { className: "ficha-cabeza ficha-cabeza--" + slug, innerHTML: insigniaNegocio(n.tipo, 68) })));
   ficha.classList.add("visible");
   const idx = NEGOCIOS_DATOS.indexOf(n);
@@ -826,6 +828,8 @@ function pintarPanelMunicipio(nombre) {
   refrescarNegocios(false);
   window.Ubicacion?.refrescarSugerencia();
   window.Clima?.mostrar(nombre);   // v6: clima de hoy en el botón volver y en el saludo de Anteo
+  window.MiViaje?.recorrido(nombre);  // v6: recorrido de Anteo (si el municipio tiene) y acceso a Mi viaje
+  window.InfoUtil?.mostrar(nombre);  // v6: información útil (emergencias, salud, policía, cajeros…)
 }
 /* Vuelve a pintar contadores, tipos de comida, lista y marcadores según los filtros */
 function refrescarNegocios(mapaTambien = true) {

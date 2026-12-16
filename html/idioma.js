@@ -27,7 +27,7 @@
     // Encabezado, portada y secciones
     "Norte de Santander · Turismo por subregiones": "Norte de Santander · Tourism by subregion",
     "Turismo por subregiones": "Tourism by subregion",
-    "Mapa": "Map", "Subregiones": "Subregions", "Códigos QR": "QR codes",
+    "Mapa": "Map", "Mi viaje": "My trip", "Subregiones": "Subregions", "Códigos QR": "QR codes",
     "Estás explorando una subregión": "You are exploring a subregion",
     "Ver todo Norte de Santander": "See all of Norte de Santander",
     "6 subregiones · 40 municipios": "6 subregions · 40 municipalities",
