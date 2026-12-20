@@ -53,7 +53,7 @@ window.MapaReal = (function () {
       if (!window.maplibregl || !window.estiloMapaReal) { fallo = true; return mal(new Error("MapLibre no cargó")); }
       lienzo.insertAdjacentHTML("afterbegin", `<div class="mapa-real" id="mapa-real" aria-label="Mapa del municipio con calles"></div>`);
       mapa = new maplibregl.Map({
-        container: contenedor(), style: estiloMapaReal(!propias), center: [-72.6, 8], zoom: 8,
+        container: contenedor(), style: estiloMapaReal(!propias), center: [-100, 0], zoom: 6,   /* fuera de la zona de teselas: arranca sin descargar calles */
         attributionControl: { compact: true }, cooperativeGestures: false /* celular: un dedo mueve el mapa */, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 18.5,
         locale: {
           "CooperativeGesturesHandler.WindowsHelpText": "Usa Ctrl + la rueda del mouse para acercar el mapa",
@@ -331,7 +331,7 @@ window.MapaReal = (function () {
         visible = true;
         contenedor().classList.add("visible");
         svg.classList.add("bajo-mapa");
-        mapa.fitBounds(cajaMpio, { padding: relleno(), duration: 900 });
+        mapa.fitBounds(cajaMpio, { padding: relleno(), duration: 650 });
         await esperarMovimiento();
       }
       if (actual !== nombre) return true;
@@ -342,6 +342,22 @@ window.MapaReal = (function () {
       datosNegocios();
       pintarServicios();
       return true;
+    },
+
+    /* v6 · Velocidad: arranca MapLibre (y sus ayudantes) antes de que lo necesiten */
+    precalentar() {
+      if (fallo || !window.maplibregl) return;
+      try { maplibregl.prewarm?.(); } catch (e) {}
+      crear().catch(() => {});
+    },
+    /* v6 · Velocidad: mientras el croquis se acerca al municipio, el mapa (todavía invisible)
+       ya se ubica allí y va bajando sus calles; al aparecer, casi todo está listo */
+    async preparar(nombre) {
+      try { await crear(); } catch (e) { return; }
+      if (visible || !mapa || !MAPA.municipios.some(x => x.nombre === nombre)) return;
+      cargarMunicipio(nombre);
+      mapa.resize();
+      mapa.fitBounds(cajaMpio, { padding: relleno(), duration: 0 });
     },
 
     ocultar() {
@@ -504,3 +520,25 @@ window.MapaReal = (function () {
   function soltarLimites() { mapa.setMaxBounds(null); mapa.setMinZoom(5); }
   function dentroDe(b, [x, y]) { return x >= b[0][0] && x <= b[1][0] && y >= b[0][1] && y <= b[1][1]; }
 })();
+
+/* v6 · Velocidad: cuando la sección del mapa está por verse, MapLibre arranca en segundo plano
+   (en el celular es lo que más tarda); así al tocar un municipio el mapa ya existe */
+(function () {
+  const sec = document.getElementById("mapa");
+  if (!sec || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    const ya = () => window.MapaReal.precalentar();
+    window.requestIdleCallback ? requestIdleCallback(ya, { timeout: 1500 }) : setTimeout(ya, 300);
+  }, { rootMargin: "500px" });
+  io.observe(sec);
+  // Respaldo: un momento después de cargar la página arranca igual (ya no baja calles, solo prepara MapLibre)
+  addEventListener("load", () => setTimeout(() => window.MapaReal.precalentar(), 1200));
+})();
+
+/* v6 · Velocidad: las calles (teselas), las letras del mapa y MapLibre quedan guardadas en el
+   celular (sw.js); la segunda vez el mapa sale al instante, aunque la señal sea mala */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("sw:", e.message)));
+}

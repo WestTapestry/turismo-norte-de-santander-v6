@@ -312,6 +312,7 @@ function redibujarMunicipio() {
 }
 
 async function entrar(id, sinAnimacion = false) {
+  window.MapaReal?.precalentar();
   apagar();
   cerrarMunicipio();
   modo = id;
@@ -388,6 +389,7 @@ async function entrarMunicipio(nombre, sinAnimacion = false) {
   const m = MAPA.municipios.find(x => x.nombre === nombre);
   if (!m) return;
   if (window.MapaReal?.estaVisible()) sinAnimacion = true;
+  window.MapaReal?.precalentar();   // por si todavía no arrancó
   apagar();
   if (modo !== m.sub) {
     modo = m.sub;
@@ -402,6 +404,7 @@ async function entrarMunicipio(nombre, sinAnimacion = false) {
   cerrarGrupo();
   await cargarLimitesDe(nombre);
   if (mpioActivo !== nombre) return;
+  if (!sinAnimacion && window.MapaReal?.disponible()) MapaReal.preparar(nombre);   // baja las calles durante la animación
   svg.classList.add("zoom-mpio");
   document.getElementById("capa-negocios").innerHTML = "";
   const foco = document.getElementById("capa-foco");
@@ -419,7 +422,7 @@ async function entrarMunicipio(nombre, sinAnimacion = false) {
   el("defs", {}, foco).innerHTML = `<filter id="sombra-isla" x="-20%" y="-20%" width="140%" height="140%">
     <feDropShadow dx="0" dy="${6 * uf}" stdDeviation="${8 * uf}" flood-color="#083d24" flood-opacity=".3"/></filter>`;
   if (sinAnimacion) { vb = destino; svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
-  else await animarVista(destino, 1000);
+  else await animarVista(destino, 800);
   if (mpioActivo !== nombre) return;
   vistaMpio = destino;
   document.getElementById("leyenda-neg").classList.add("visible");

@@ -66,7 +66,7 @@ window.InfoUtil = (function () {
     const archivo = window.LIMITES_INDICE?.municipios?.[nombre]?.archivo;
     let lista = [];
     if (archivo) {
-      try { const r = await fetch(`datos/utiles/${archivo}.json?v=20261220a`); if (r.ok) lista = await r.json(); } catch (e) {}
+      try { const r = await fetch(`datos/utiles/${archivo}.json?v=20261220b`); if (r.ok) lista = await r.json(); } catch (e) {}
     }
     // Lo básico que todo municipio tiene en su casco urbano, aunque no esté en el mapa
     const hay = c => lista.some(x => x.c === c);
