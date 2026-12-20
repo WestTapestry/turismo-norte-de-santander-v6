@@ -12,6 +12,8 @@ window.MapaReal = (function () {
   let marcadores = {}, enPantalla = {}, zoomMpio = null, cajaMpio = null, pendiente = 0;
   let limitesVista = null, hayRuta = false, marcadorYo = null, marcadorMeta = null, eligiendo = null;
   let marcadorServicio = null, marcadoresRecorrido = [];   // v6: servicio de "Información útil" que se está mirando
+  // v6: hospitales, clínicas, policía y bomberos del municipio, siempre en el mapa (se pueden ocultar desde la leyenda)
+  let servicios = null, marcadoresSv = [], verServicios = true, popupSv = null;
   const contenedor = () => document.getElementById("mapa-real");
   // En computador la rueda siempre hace zoom (sin Ctrl). En celular el mapa se mueve con un dedo y se acerca con dos
   const tactil = () => matchMedia("(hover: none) and (pointer: coarse)").matches;
@@ -145,6 +147,7 @@ window.MapaReal = (function () {
 
     // Tocar el mapa (sin arrastrar) cierra la ficha y la lista de un grupo
     mapa.on("click", () => { cerrarFicha(); cerrarGrupo(); });
+    mapa.on("zoom", zoomServicios);
     mapa.on("render", () => { if (visible && !pendiente) { pendiente = requestAnimationFrame(() => { pendiente = 0; actualizarMarcadores(); }); } });
   }
 
@@ -254,6 +257,41 @@ window.MapaReal = (function () {
     const activo = document.querySelector(".lista-negocios button.activo");
     document.querySelectorAll(".pin-real").forEach(p => p.classList.toggle("activo", !!activo && p.dataset.i === activo.dataset.i));
   }
+  /* ---------- Servicios (salud, policía, bomberos) ----------
+     rango 1 se ve siempre; rango 2 desde zoom 13,5; rango 3 desde zoom 15 (en ciudades con muchos) */
+  function zoomServicios() {
+    const z = mapa.getZoom();
+    contenedor()?.setAttribute("data-zsv", z < 13.5 ? "1" : z < 15 ? "2" : "3");
+  }
+  function quitarServicios() {
+    popupSv?.remove(); popupSv = null;
+    marcadoresSv.forEach(m => m.remove()); marcadoresSv = [];
+  }
+  function pintarServicios() {
+    quitarServicios();
+    if (!visible || !servicios || servicios.nombre !== actual || !verServicios) return;
+    for (const x of servicios.items) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = `pin-sv pin-sv--${x.c} rango-${x.rango}${x.aprox ? " aprox" : ""}`;
+      el.setAttribute("aria-label", x.n);
+      el.innerHTML = window.insigniaNegocio("util-" + x.c, 30) + (x.aprox ? `<span class="pin-sv-aprox" aria-hidden="true">≈</span>` : "") + `<span class="etq-real">${escapar(x.n)}</span>`;
+      const mk = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([x.lo, x.la]).addTo(mapa);
+      el.addEventListener("click", e => { e.stopPropagation(); abrirServicio(x, mk); });
+      mk._sv = x;
+      marcadoresSv.push(mk);
+    }
+    zoomServicios();
+  }
+  function abrirServicio(x, mk) {
+    popupSv?.remove();
+    document.querySelectorAll(".pin-sv.activo").forEach(e => e.classList.remove("activo"));
+    mk.getElement().classList.add("activo");
+    popupSv = new maplibregl.Popup({ offset: 20, maxWidth: "280px", className: "popup-sv", focusAfterOpen: false })
+      .setLngLat([x.lo, x.la]).setDOMContent(servicios.ficha(x)).addTo(mapa);
+    popupSv.on("close", () => mk.getElement().classList.remove("activo"));
+  }
+
   function limpiarMarcadores() {
     Object.values(enPantalla).forEach(m => m.remove());
     marcadores = {}; enPantalla = {};
@@ -302,6 +340,7 @@ window.MapaReal = (function () {
       limitesVista = { minZoom: Math.max(6, zoomMpio - 0.6), maxBounds: [[lo0 - w * 0.9, la0 - h * 0.9], [lo1 + w * 0.9, la1 + h * 0.9]] };
       if (!hayRuta) aplicarLimites();
       datosNegocios();
+      pintarServicios();
       return true;
     },
 
@@ -313,6 +352,7 @@ window.MapaReal = (function () {
       limitesVista = null;
       if (hayRuta) { hayRuta = false; mapa.getSource("ruta")?.setData(vacio); marcadorMeta?.remove(); }
       limpiarMarcadores();
+      quitarServicios();
       marcadorServicio?.remove(); marcadorServicio = null;
       marcadoresRecorrido.forEach(m => m.remove()); marcadoresRecorrido = []; mapa.getSource("recorrido")?.setData(vacio);
       contenedor()?.classList.remove("visible");
@@ -330,6 +370,15 @@ window.MapaReal = (function () {
     /* v6: muestra un servicio de "Información útil" (hospital, policía…) y vuela hasta él */
     mostrarServicio(n) {
       if (!visible || n.aprox || n.lat == null) return false;
+      // Si ya está como pin (salud, policía, bomberos): se muestra ese pin con su ficha
+      if (!verServicios && servicios?.items.some(x => "util-" + x.f === n.id)) { verServicios = true; pintarServicios(); servicios.alCambiar?.(true); }
+      const mk = marcadoresSv.find(m => "util-" + m._sv.f === n.id);
+      if (mk) {
+        marcadorServicio?.remove(); marcadorServicio = null;
+        mapa.flyTo({ center: [n.lon, n.lat], zoom: Math.max(mapa.getZoom(), 16.5), duration: 1100 });
+        abrirServicio(mk._sv, mk);
+        return true;
+      }
       marcadorServicio?.remove();
       const el = document.createElement("div");
       el.className = "pin-servicio";
@@ -340,6 +389,18 @@ window.MapaReal = (function () {
       return true;
     },
     quitarServicio() { marcadorServicio?.remove(); marcadorServicio = null; },
+
+    /* v6: hospitales, clínicas, policía y bomberos del municipio como pines fijos.
+       items: [{c, n, la, lo, rango, aprox}], ficha(x) → elemento con la ficha, alCambiar(ver) avisa si se muestran */
+    ponerServicios(nombre, items, ficha, alCambiar) {
+      servicios = { nombre, items, ficha, alCambiar };
+      if (mapa && visible && actual === nombre) pintarServicios();
+    },
+    verServicios(ver) {
+      verServicios = ver;
+      if (mapa) pintarServicios();
+    },
+    serviciosVisibles: () => verServicios,
 
     /* v6: recorrido de Anteo: paradas numeradas + camino a pie; encuadra todo */
     mostrarRecorrido(paradas, linea, color) {

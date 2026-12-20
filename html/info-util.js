@@ -66,7 +66,7 @@ window.InfoUtil = (function () {
     const archivo = window.LIMITES_INDICE?.municipios?.[nombre]?.archivo;
     let lista = [];
     if (archivo) {
-      try { const r = await fetch(`datos/utiles/${archivo}.json?v=20261216b`); if (r.ok) lista = await r.json(); } catch (e) {}
+      try { const r = await fetch(`datos/utiles/${archivo}.json?v=20261220a`); if (r.ok) lista = await r.json(); } catch (e) {}
     }
     // Lo básico que todo municipio tiene en su casco urbano, aunque no esté en el mapa
     const hay = c => lista.some(x => x.c === c);
@@ -143,6 +143,63 @@ window.InfoUtil = (function () {
     }).join("") + (cortar ? `<li class="iu-mas"><button type="button" class="iu-btn" data-a="todos">${T(`Ver todos (${total})`, `See all (${total})`)}</button><small>${yo ? T("Primero los más cercanos a ti", "Closest to you first") : T("Toca “Cerca de mí” para ver primero los más cercanos", "Tap “Near me” to see the closest first")}</small></li>` : "");
   }
 
+  /* ---------- Pines de salud, policía y bomberos en el mapa ---------- */
+  const EN_MAPA = ["salud", "policia", "bomberos"];
+  function itemsMapa(nombre, sub) {
+    const cab = window.CABECERAS?.[nombre];
+    const todos = lista.filter(x => EN_MAPA.includes(x.c));
+    const muchos = todos.length > 15;   // Cúcuta, Los Patios, Villa del Rosario…: se van mostrando al acercar
+    return todos.map(x => {
+      let la = x.la, lo = x.lo;
+      // Sin ubicación exacta: cerca del parque principal, marcado como aproximado
+      if (x.aprox) { if (!cab) return null; la = cab[0] + (x.c === "salud" ? -0.0005 : 0.0005); lo = cab[1] + (x.c === "salud" ? 0.0008 : -0.0008); }
+      const principal = x.u || x.aprox || x.c === "bomberos";   // urgencias, bomberos y los del casco urbano: siempre
+      const rango = !muchos || principal ? 1 : (x.s === "Hospital" || x.c === "policia") ? 2 : 3;
+      return { ...x, la, lo, rango };
+    }).filter(Boolean);
+  }
+  function fichaMapa(x) {
+    const div = document.createElement("div");
+    div.className = "sv-ficha";
+    div.style.setProperty("--tipo", TIPOS[x.c].color);
+    const sub = en() ? SUBTIPO_EN[x.s] || x.s : x.s;
+    const detalle = [sub, x.u ? T("urgencias", "emergency room") : ""].filter(Boolean).join(" · ");
+    div.innerHTML = `
+      <div class="sv-cab">${ins(x.c, 36)}<div><b>${esc(x.n)}</b><small>${esc(detalle)}</small></div></div>
+      ${x.aprox ? `<p class="sv-aprox">${T("Ubicación aproximada: queda en el casco urbano, pero aún no está marcada en el mapa. Pregunta en el parque principal o búscala en Google Maps.", "Approximate location: it's in the town center but isn't marked on the map yet. Ask at the main square or search on Google Maps.")}</p>` : ""}
+      ${x.d ? `<p>${esc(x.d)}</p>` : ""}
+      ${x.h ? `<p>${T("Horario", "Hours")}: ${esc(x.h)}</p>` : ""}
+      <div class="sv-acciones">
+        ${x.t ? `<a class="iu-btn" href="${tel(x.t)}">${T("Llamar", "Call")}</a>` : ""}
+        ${x.aprox ? `<a class="iu-btn iu-btn--fuerte" target="_blank" rel="noopener" href="${buscarGoogle(x)}">${T("Buscar en Google Maps", "Search on Google Maps")}</a>`
+                  : `<button type="button" class="iu-btn iu-btn--fuerte" data-a="ruta">${T("Cómo llegar", "Directions")}</button>`}
+      </div>
+      <a class="sv-123" href="${tel(123)}">${T("Emergencia: llama gratis al <b>123</b>", "Emergency: call <b>123</b> for free")}</a>`;
+    div.querySelector('[data-a="ruta"]')?.addEventListener("click", () => window.Rutas?.trazar(comoLugar(x)));
+    return div;
+  }
+  /* Botón en la leyenda del mapa para mostrar u ocultar estos pines */
+  function botonLeyenda() {
+    const ley = document.getElementById("leyenda-neg");
+    if (!ley) return;
+    let b = ley.querySelector(".leyenda-sv");
+    if (!b) {
+      b = document.createElement("button");
+      b.type = "button";
+      b.className = "leyenda-sv";
+      b.addEventListener("click", () => { const ver = !window.MapaReal.serviciosVisibles(); window.MapaReal.verServicios(ver); marcarLeyenda(ver); });
+      ley.appendChild(b);
+    }
+    b.innerHTML = `${ins("salud", 26)}${ins("policia", 26)}<span class="lsv-txt">${T("Salud y policía", "Health and police")}</span><i aria-hidden="true"></i>`;
+    marcarLeyenda(window.MapaReal?.serviciosVisibles?.() !== false);
+  }
+  function marcarLeyenda(ver) {
+    const b = document.querySelector("#leyenda-neg .leyenda-sv");
+    if (!b) return;
+    b.setAttribute("aria-pressed", ver);
+    b.title = ver ? T("Ocultar salud y policía del mapa", "Hide health and police from the map") : T("Mostrar salud y policía en el mapa", "Show health and police on the map");
+  }
+
   async function mostrar(nombre) {
     const panel = document.getElementById("panel");
     const sub = (window.MAPA?.municipios || []).find(m => m.nombre === nombre)?.sub;
@@ -150,6 +207,8 @@ window.InfoUtil = (function () {
     window.MapaReal?.quitarServicio?.();
     lista = await cargar(nombre);
     if (actual !== nombre || !panel) return;
+    window.MapaReal?.ponerServicios?.(nombre, itemsMapa(nombre, sub), fichaMapa, marcarLeyenda);
+    botonLeyenda();
     panel.querySelector(".info-util")?.remove();
     const det = document.createElement("details");
     det.className = "info-util";
@@ -184,11 +243,12 @@ window.InfoUtil = (function () {
   }
 
   document.addEventListener("idioma-cambiado", () => {
+    botonLeyenda();
     const det = document.querySelector("#panel .info-util");
     if (!det || !actual) return;
     det.innerHTML = htmlBase(actual, det.dataset.sub);
     pintarLista();
   });
 
-  return { mostrar, cargar, TIPOS };
+  return { mostrar, cargar, TIPOS, itemsMapa: n => itemsMapa(n, (window.MAPA?.municipios || []).find(m => m.nombre === n)?.sub) };
 })();
