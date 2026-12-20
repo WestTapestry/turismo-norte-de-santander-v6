@@ -1505,6 +1505,7 @@ svg *:focus:not(:focus-visible) { outline: none; }
 .sv-cab b { display: block; font: 800 1rem/1.2 var(--titulos); color: var(--verde-oscuro); }
 .sv-cab small { display: block; color: var(--tipo); font-weight: 800; font-size: .8rem; margin-top: .15rem; }
 .sv-ficha p { margin: .55rem 0 0; font-size: .85rem; line-height: 1.4; color: var(--texto); }
+.sv-ficha .sv-nota { color: #0b6c67; }
 .sv-ficha .sv-aprox { background: #fff6dc; border-radius: 10px; padding: .5rem .65rem; color: #6b5310; }
 .sv-acciones { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
 .sv-123 { display: block; margin-top: .65rem; font-size: .78rem; color: #b8253a; text-decoration: none; }

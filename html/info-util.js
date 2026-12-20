@@ -17,7 +17,8 @@ window.InfoUtil = (function () {
 
   /* ---------- Tipos de servicio, con su ícono (se suman al registro de íconos de la página) ---------- */
   const TIPOS = {
-    salud:      { es: "Salud", en: "Health", color: "#d33c4a", grad: ["#f0707a", "#b8253a"] },
+    salud:      { es: "Hospitales y clínicas", en: "Hospitals and clinics", color: "#d33c4a", grad: ["#f0707a", "#b8253a"] },
+    eps:        { es: "EPS e IPS (citas)", en: "EPS and IPS (appointments)", color: "#0f8a84", grad: ["#3fc2b9", "#0b6c67"] },
     policia:    { es: "Policía", en: "Police", color: "#2a4f8f", grad: ["#5b84cf", "#1f3b72"] },
     bomberos:   { es: "Bomberos", en: "Fire station", color: "#e2582b", grad: ["#ff9454", "#c8401c"] },
     farmacia:   { es: "Droguerías", en: "Pharmacies", color: "#1f9a6e", grad: ["#4fcf9b", "#167a55"] },
@@ -29,12 +30,13 @@ window.InfoUtil = (function () {
     mercado:    { es: "Plaza de mercado", en: "Market", color: "#c97a1c", grad: ["#f2a64a", "#b0640f"] },
   };
   const SUBTIPO_EN = {
-    "Hospital": "Hospital", "Centro de salud": "Health center", "Clínica o centro de salud": "Clinic or health center", "Droguería": "Pharmacy",
+    "Hospital": "Hospital", "Clínica": "Clinic", "EPS": "EPS office (health insurer)", "IPS": "Medical center for appointments", "Centro de salud": "Health center", "Clínica o centro de salud": "Clinic or health center", "Droguería": "Pharmacy",
     "Policía": "Police", "Bomberos": "Fire station", "Banco": "Bank", "Cajero automático": "ATM", "Estación de servicio": "Gas station",
     "Terminal de transporte": "Bus terminal", "Aeropuerto": "Airport", "Plaza de mercado": "Market", "Alcaldía": "Town hall", "Migración": "Immigration office",
   };
   const DIBUJOS = {
     salud: `<path fill="currentColor" d="M19 7h10v12h12v10H29v12H19V29H7V19h12z"/>`,
+    eps: `<rect fill="currentColor" x="9" y="7" width="30" height="36" rx="4"/><rect fill="var(--acento,#ffffff)" x="17" y="3.5" width="14" height="7" rx="2.5"/><path fill="var(--acento,#ffffff)" d="M21.5 17h5v5.5H32v5h-5.5V33h-5v-5.5H16v-5h5.5z"/>`,
     policia: `<path fill="currentColor" d="M24 4l16 6v11c0 11-7 19-16 23C15 40 8 32 8 21V10z"/><path fill="var(--acento,#f4c21b)" d="M24 14l2.6 5.4 5.9.8-4.3 4.1 1 5.9L24 27.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>`,
     bomberos: `<path fill="currentColor" d="M25 3c1.5 7.5 12 12 12 24a13 13 0 0 1-26 0c0-6.5 3.5-10.5 6.5-13 0 5 2.5 7.5 5 7.5C20 14 25 9 25 3z"/><path fill="var(--acento,#ffe2a0)" d="M24 27c3 2.5 6 5 6 9a6 6 0 0 1-12 0c0-3 2-5 3.5-6 0 2 1 3 2 3-.3-2.3.5-4 .5-6z"/>`,
     farmacia: `<path fill="currentColor" d="M12.7 35.3a8.5 8.5 0 0 1 0-12L23.3 12.7a8.5 8.5 0 0 1 12 12L24.7 35.3a8.5 8.5 0 0 1-12 0z"/><path fill="var(--acento,#e9fff5)" d="M18 18l12 12-5.3 5.3a8.5 8.5 0 0 1-12-12z" opacity=".9"/>`,
@@ -66,7 +68,7 @@ window.InfoUtil = (function () {
     const archivo = window.LIMITES_INDICE?.municipios?.[nombre]?.archivo;
     let lista = [];
     if (archivo) {
-      try { const r = await fetch(`datos/utiles/${archivo}.json?v=20261220c`); if (r.ok) lista = await r.json(); } catch (e) {}
+      try { const r = await fetch(`datos/utiles/${archivo}.json?v=20261220d`); if (r.ok) lista = await r.json(); } catch (e) {}
     }
     // Lo básico que todo municipio tiene en su casco urbano, aunque no esté en el mapa
     const hay = c => lista.some(x => x.c === c);
@@ -144,7 +146,7 @@ window.InfoUtil = (function () {
   }
 
   /* ---------- Pines de salud, policía y bomberos en el mapa ---------- */
-  const EN_MAPA = ["salud", "policia", "bomberos"];
+  const EN_MAPA = ["salud", "eps", "policia", "bomberos"];
   function itemsMapa(nombre, sub) {
     const cab = window.CABECERAS?.[nombre];
     const todos = lista.filter(x => EN_MAPA.includes(x.c));
@@ -154,7 +156,8 @@ window.InfoUtil = (function () {
       // Sin ubicación exacta: cerca del parque principal, marcado como aproximado
       if (x.aprox) { if (!cab) return null; la = cab[0] + (x.c === "salud" ? -0.0005 : 0.0005); lo = cab[1] + (x.c === "salud" ? 0.0008 : -0.0008); }
       const principal = x.u || x.aprox || x.c === "bomberos";   // urgencias, bomberos y los del casco urbano: siempre
-      const rango = !muchos || principal ? 1 : (x.s === "Hospital" || x.c === "policia") ? 2 : 3;
+      // Siempre: urgencias y hospitales. Al acercar: clínicas, EPS y policía; luego las IPS
+      const rango = !muchos || principal || x.s === "Hospital" ? 1 : (x.s === "Clínica" || x.s === "EPS" || x.c === "policia") ? 2 : 3;
       return { ...x, la, lo, rango };
     }).filter(Boolean);
   }
@@ -169,6 +172,7 @@ window.InfoUtil = (function () {
       ${x.aprox ? `<p class="sv-aprox">${T("Ubicación aproximada: queda en el casco urbano, pero aún no está marcada en el mapa. Pregunta en el parque principal o búscala en Google Maps.", "Approximate location: it's in the town center but isn't marked on the map yet. Ask at the main square or search on Google Maps.")}</p>` : ""}
       ${x.d ? `<p>${esc(x.d)}</p>` : ""}
       ${x.h ? `<p>${T("Horario", "Hours")}: ${esc(x.h)}</p>` : ""}
+      ${x.c === "eps" ? `<p class="sv-nota">${x.s === "EPS" ? T("Oficina de afiliados: trámites, autorizaciones y asignación de citas.", "Members' office: paperwork, authorizations and booking appointments.") : T("Citas de medicina general. Lleva tu documento y el carné o número de tu EPS.", "General practice appointments. Bring your ID and your EPS details.")} ${T("Para una urgencia ve a un hospital o clínica.", "For an emergency go to a hospital or clinic.")}</p>` : ""}
       <div class="sv-acciones">
         ${x.t ? `<a class="iu-btn" href="${tel(x.t)}">${T("Llamar", "Call")}</a>` : ""}
         ${x.aprox ? `<a class="iu-btn iu-btn--fuerte" target="_blank" rel="noopener" href="${buscarGoogle(x)}">${T("Buscar en Google Maps", "Search on Google Maps")}</a>`
