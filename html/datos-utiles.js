@@ -1,6 +1,6 @@
 /* ============================================================
    v6 · Información útil (datos fijos). Investigación del 16/12/2026.
-   - Los servicios con ubicación exacta (hospitales, policía, droguerías, cajeros,
+   - Los servicios con ubicación exacta (hospitales, policía, cajeros,
      gasolina, terminales…) están en datos/utiles/<municipio>.json, sacados de
      OpenStreetMap; se descargan solo al abrir cada municipio.
    - Aquí van: líneas de emergencia nacionales, la E.S.E. (red pública de salud)

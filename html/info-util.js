@@ -3,7 +3,7 @@
    Sección plegable dentro del panel del municipio:
    - Líneas de emergencia (se tocan y llaman).
    - Datos del pueblo: altura, clima, km desde Cúcuta.
-   - Servicios por tipo (salud, policía, bomberos, droguerías, cajeros, gasolina,
+   - Servicios por tipo (hospitales y clínicas, EPS e IPS, policía, bomberos, cajeros, gasolina,
      transporte, migración, alcaldía, plaza de mercado), con llamar, verlo en el
      mapa y "Cómo llegar". Lo exacto viene de OpenStreetMap (datos/utiles/*.json);
      si un pueblo no tiene centro de salud, policía o alcaldía en el mapa, se
@@ -21,7 +21,6 @@ window.InfoUtil = (function () {
     eps:        { es: "EPS e IPS (citas)", en: "EPS and IPS (appointments)", color: "#0f8a84", grad: ["#3fc2b9", "#0b6c67"] },
     policia:    { es: "Policía", en: "Police", color: "#2a4f8f", grad: ["#5b84cf", "#1f3b72"] },
     bomberos:   { es: "Bomberos", en: "Fire station", color: "#e2582b", grad: ["#ff9454", "#c8401c"] },
-    farmacia:   { es: "Droguerías", en: "Pharmacies", color: "#1f9a6e", grad: ["#4fcf9b", "#167a55"] },
     dinero:     { es: "Cajeros y bancos", en: "ATMs and banks", color: "#a87d0c", grad: ["#f2c64a", "#a87d0c"] },
     gasolina:   { es: "Gasolina", en: "Gas stations", color: "#56636c", grad: ["#8d9aa3", "#45525a"] },
     transporte: { es: "Transporte", en: "Transport", color: "#6c4bb4", grad: ["#9c7ee0", "#563a99"] },
@@ -39,7 +38,6 @@ window.InfoUtil = (function () {
     eps: `<rect fill="currentColor" x="9" y="7" width="30" height="36" rx="4"/><rect fill="var(--acento,#ffffff)" x="17" y="3.5" width="14" height="7" rx="2.5"/><path fill="var(--acento,#ffffff)" d="M21.5 17h5v5.5H32v5h-5.5V33h-5v-5.5H16v-5h5.5z"/>`,
     policia: `<path fill="currentColor" d="M24 4l16 6v11c0 11-7 19-16 23C15 40 8 32 8 21V10z"/><path fill="var(--acento,#f4c21b)" d="M24 14l2.6 5.4 5.9.8-4.3 4.1 1 5.9L24 27.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>`,
     bomberos: `<path fill="currentColor" d="M25 3c1.5 7.5 12 12 12 24a13 13 0 0 1-26 0c0-6.5 3.5-10.5 6.5-13 0 5 2.5 7.5 5 7.5C20 14 25 9 25 3z"/><path fill="var(--acento,#ffe2a0)" d="M24 27c3 2.5 6 5 6 9a6 6 0 0 1-12 0c0-3 2-5 3.5-6 0 2 1 3 2 3-.3-2.3.5-4 .5-6z"/>`,
-    farmacia: `<path fill="currentColor" d="M12.7 35.3a8.5 8.5 0 0 1 0-12L23.3 12.7a8.5 8.5 0 0 1 12 12L24.7 35.3a8.5 8.5 0 0 1-12 0z"/><path fill="var(--acento,#e9fff5)" d="M18 18l12 12-5.3 5.3a8.5 8.5 0 0 1-12-12z" opacity=".9"/>`,
     dinero: `<rect fill="currentColor" x="5" y="12" width="38" height="25" rx="4.5"/><circle fill="var(--acento,#fff6d5)" cx="24" cy="24.5" r="6.5"/><rect fill="var(--acento,#fff6d5)" x="9" y="16" width="5" height="3" rx="1.5" opacity=".8"/><rect fill="var(--acento,#fff6d5)" x="34" y="30" width="5" height="3" rx="1.5" opacity=".8"/>`,
     gasolina: `<path fill="currentColor" d="M9 9a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v32H9z"/><rect fill="var(--acento,#ffffff)" x="13" y="10" width="12" height="9" rx="1.5" opacity=".85"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M29 18h4a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0 5 0V16l-5-5"/><rect fill="currentColor" x="6" y="39" width="26" height="4" rx="2"/>`,
     transporte: `<rect fill="currentColor" x="8" y="6" width="32" height="32" rx="6"/><rect fill="var(--acento,#ffffff)" x="12" y="11" width="24" height="12" rx="2" opacity=".85"/><circle fill="var(--acento,#ffffff)" cx="15" cy="31" r="2.6"/><circle fill="var(--acento,#ffffff)" cx="33" cy="31" r="2.6"/><rect fill="currentColor" x="11" y="37" width="6" height="6" rx="2"/><rect fill="currentColor" x="31" y="37" width="6" height="6" rx="2"/>`,
@@ -68,7 +66,7 @@ window.InfoUtil = (function () {
     const archivo = window.LIMITES_INDICE?.municipios?.[nombre]?.archivo;
     let lista = [];
     if (archivo) {
-      try { const r = await fetch(`datos/utiles/${archivo}.json?v=20261220d`); if (r.ok) lista = await r.json(); } catch (e) {}
+      try { const r = await fetch(`datos/utiles/${archivo}.json?v=20261220e`); if (r.ok) lista = await r.json(); } catch (e) {}
     }
     // Lo básico que todo municipio tiene en su casco urbano, aunque no esté en el mapa
     const hay = c => lista.some(x => x.c === c);
