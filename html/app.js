@@ -327,6 +327,10 @@ async function entrar(id, sinAnimacion = false) {
   if (!modoQR) history.replaceState(null, "", "?subregion=" + id + location.hash);
   pintarPanelSub(id);
   dibujarVecinos(vecinosDeSubregion(id));
+  // v6 · Velocidad: mientras mira la subregión, se bajan los contornos de sus municipios (archivos pequeños),
+  // así al tocar uno el mapa no tiene que esperarlos
+  const adelantar = () => municipiosDe(id).forEach(m => cargarLimitesDe(m.nombre));
+  window.requestIdleCallback ? requestIdleCallback(adelantar, { timeout: 2000 }) : setTimeout(adelantar, 500);
   if (sinAnimacion) { vb = vistaDe(id); svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
   else await animarVista(vistaDe(id));
   if (modo !== id || mpioActivo) return;
